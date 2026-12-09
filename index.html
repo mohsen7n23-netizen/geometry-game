@@ -161,7 +161,7 @@ function openSection(which){
  if(which==="parentContact"){
   box.innerHTML='<h2>💬 ارتباط والدین با آموزگار | پایه '+gn+'</h2><p class="tipbox">پیام یا نکته مهم خود را بنویسید. پیام شما مستقیماً به پنل آموزگار ارسال می‌شود.</p><form id="parentMessageForm" class="parent-message-form" autocomplete="off"><label for="pmParent">نام والدین یا سرپرست</label><input id="pmParent" name="parent_sender_name" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="نام و نام خانوادگی"><label for="pmPhone">شماره تماس والدین</label><input id="pmPhone" name="parent_contact_number" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="مثلاً 09123456789"><label for="pmStudent">نام دانش‌آموز</label><input id="pmStudent" name="school_student_name" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="نام دانش‌آموز"><label for="pmSubject">موضوع پیام</label><input id="pmSubject" name="parent_message_topic_2026" type="text" autocomplete="new-password" autocorrect="off" spellcheck="false" maxlength="120" placeholder="موضوع کوتاه پیام"><label for="pmMessage">پیام و نکات مهم</label><textarea id="pmMessage" name="parent_message_body" autocomplete="off" maxlength="3000" rows="6" placeholder="پیام خود را اینجا بنویسید..."></textarea><button id="sendParentMessageBtn" type="submit">📨 ارسال پیام به آموزگار</button><p id="pmStatus" role="status" aria-live="polite"></p></form>';
   const parentForm=$("parentMessageForm");
-  if(parentForm)parentForm.addEventListener("submit",function(event){event.preventDefault();sendParentMessage(event)});
+  if(parentForm)parentForm.addEventListener("submit",function(event){event.preventDefault();sendParentMessage(event)});const sendBtn=$("sendParentMessageBtn");if(sendBtn)sendBtn.addEventListener("click",function(event){event.preventDefault();sendParentMessage(event)});
   scrollToPortalSection();
   return;
  }
@@ -328,7 +328,7 @@ async function loadTeacherPosts(){
  if(error){area.textContent="برای فعال‌شدن این بخش، SQL جدید را اجرا کن.";return}
  teacherPostsCache=data||[];
  if(!teacherPostsCache.length){area.textContent="هنوز محتوایی منتشر نشده است.";return}
- area.innerHTML=teacherPostsCache.map(p=>'<article class="card"><b>پایه '+gradeName(p.grade)+' | '+(p.post_type==="homework"?"تکلیف روزانه":p.post_type==="lesson"?"آموزش":p.post_type==="schedule"?"برنامه کلاسی":"اطلاعیه")+'</b><h4>'+safe(p.title)+'</h4>'+(p.due_date?'<p>📅 تاریخ انجام: '+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><button onclick="editPost('+p.id+')">✏️ ویرایش</button> <button onclick="deletePost('+p.id+')">🗑️ حذف</button><button type="button" onclick="deleteParentMessage(\\'"+m.id+"\\')">🗑️ حذف پیام</button></article>').join("");
+ area.innerHTML=teacherPostsCache.map(p=>'<article class="card"><b>پایه '+gradeName(p.grade)+' | '+(p.post_type==="homework"?"تکلیف روزانه":p.post_type==="lesson"?"آموزش":p.post_type==="schedule"?"برنامه کلاسی":"اطلاعیه")+'</b><h4>'+safe(p.title)+'</h4>'+(p.due_date?'<p>📅 تاریخ انجام: '+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><button onclick="editPost('+p.id+')">✏️ ویرایش</button> <button onclick="deletePost('+p.id+')">🗑️ حذف</button></article>').join("");
 }
 function editPost(id){
  const p=teacherPostsCache.find(x=>String(x.id)===String(id));if(!p)return;
@@ -395,7 +395,7 @@ async function deleteParentMessage(id){
 }
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
-</script><script src="exams.js?v=9"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=61"></script><script id="jalaliCalendarPatch">
+</script><script src="exams.js?v=9"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=62"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
  const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
