@@ -93,10 +93,10 @@ hr{border:0;border-top:1px solid #e7edf5;margin:22px 0}
 <button onclick="openSection('schedule')"><span class="menu-icon">🗓️</span>برنامه کلاسی</button>
 <button onclick="openSection('games')"><span class="menu-icon">🎮</span>بازی‌های آموزشی</button>
 <button onclick="openSection('notices')"><span class="menu-icon">📣</span>اطلاعیه‌ها</button>
-<button onclick="showTeacher()"><span class="menu-icon">👩‍🏫</span>ورود آموزگار</button>
+<button onclick="openSection('parentContact')"><span class="menu-icon">💬</span>ارتباط والدین با آموزگار</button>
 </div></div>
 <div id="portalContent" class="hidden"></div>
-</section><section id="home" class="card hidden"><h2>به بازی خوش آمدی!</h2><p>نام و نام خانوادگی را بنویس و آموزش را شروع کن.</p><input id="name" placeholder="نام و نام خانوادگی"><button onclick="start()">شروع آموزش</button><hr><button onclick="showTeacher()">ورود آموزگار</button></section><section id="lesson" class="card hidden"><p id="count"></p><div class="visual" id="visual"></div><h2 id="title"></h2><p class="lessonText" id="desc"></p><div class="facts" id="facts"></div><p class="tipbox" id="tip"></p><button onclick="move(-1)">قبلی</button><button onclick="move(1)" id="next">بعدی</button></section><section id="quiz" class="card hidden"><p id="qcount"></p><h2 id="q"></h2><div id="opts"></div><p id="feedback"></p><button id="nextq" disabled onclick="advance()">سؤال بعدی</button></section><section id="result" class="card hidden"><h2>🏆 کارنامه بازی هندسه</h2><h3 id="who"></h3><h1 id="score"></h1><p id="stats"></p><button onclick="location.reload()">بازگشت</button></section><section id="teacher" class="card hidden"><h2>🔐 پنل آموزگار</h2><p>ورود فقط برای حساب آموزگار</p><input id="teacherEmail" type="email" placeholder="ایمیل آموزگار"><input id="teacherPassword" type="password" placeholder="رمز عبور"><button onclick="teacherLogin()">ورود</button><button onclick="showPortal()">بازگشت به صفحه اصلی</button><p id="teacherMsg"></p><div id="teacherData" class="hidden"><h3>کارنامه دانش‌آموزان</h3><button onclick="loadResults()">به‌روزرسانی</button><button onclick="teacherLogout()">خروج</button><div id="resultsTable"></div>
+</section><section id="home" class="card hidden"><h2>به بازی خوش آمدی!</h2><p>نام و نام خانوادگی را بنویس و آموزش را شروع کن.</p><input id="name" placeholder="نام و نام خانوادگی"><button onclick="start()">شروع آموزش</button><hr><button onclick="showTeacher()">ورود آموزگار</button></section><section id="lesson" class="card hidden"><p id="count"></p><div class="visual" id="visual"></div><h2 id="title"></h2><p class="lessonText" id="desc"></p><div class="facts" id="facts"></div><p class="tipbox" id="tip"></p><button onclick="move(-1)">قبلی</button><button onclick="move(1)" id="next">بعدی</button></section><section id="quiz" class="card hidden"><p id="qcount"></p><h2 id="q"></h2><div id="opts"></div><p id="feedback"></p><button id="nextq" disabled onclick="advance()">سؤال بعدی</button></section><section id="result" class="card hidden"><h2>🏆 کارنامه بازی هندسه</h2><h3 id="who"></h3><h1 id="score"></h1><p id="stats"></p><button onclick="location.reload()">بازگشت</button></section><section id="teacher" class="card hidden"><h2>🔐 پنل آموزگار</h2><p>ورود فقط برای حساب آموزگار</p><input id="teacherEmail" type="email" placeholder="ایمیل آموزگار"><input id="teacherPassword" type="password" placeholder="رمز عبور"><button onclick="teacherLogin()">ورود</button><button onclick="showPortal()">بازگشت به صفحه اصلی</button><p id="teacherMsg"></p><div id="teacherData" class="hidden"><section class="card"><h3>💬 پیام‌های والدین</h3><button type="button" onclick="loadParentMessages()">مشاهده و به‌روزرسانی پیام‌ها</button><div id="parentMessagesList">برای مشاهده پیام‌ها، دکمه را بزنید.</div></section><h3>کارنامه دانش‌آموزان</h3><button onclick="loadResults()">به‌روزرسانی</button><button onclick="teacherLogout()">خروج</button><div id="resultsTable"></div>
 <hr><h3>📚 مدیریت محتوای مدرسه</h3>
 <p>برای هر پایه، آموزش کتاب‌ها را درس‌به‌درس ثبت کن؛ همچنین تکلیف، برنامه کلاسی و اطلاعیه منتشر کن.</p>
 <select id="postGrade" style="font:inherit;padding:10px"><option value="2">پایه دوم</option><option value="6">پایه ششم</option></select>
@@ -148,6 +148,12 @@ const baseLessons={
 6:[["فارسی","متن را بخوان؛ واژه‌های مهم، معنی بیت‌ها و پیام درس را یادداشت کن."],["ریاضی","عددهای اعشاری را با ارزش مکانی دهم، صدم و هزارم مقایسه کن."],["علوم","در یک مدار ساده، باتری، سیم و لامپ اجزای اصلی هستند."] ]
 };
 function openSection(which){
+ const box=$("portalContent");box.classList.remove("hidden");
+ const g=selectedGrade,gn=gradeName(g);
+ if(which==="parentContact"){
+  box.innerHTML='<h2>💬 ارتباط والدین با آموزگار | پایه '+gn+'</h2><p class="tipbox">پیام یا نکته مهم خود را بنویسید. پیام شما مستقیماً به پنل آموزگار ارسال می‌شود.</p><div class="parent-message-form"><label>نام والدین یا سرپرست</label><input id="pmParent" maxlength="80" placeholder="نام و نام خانوادگی"><label>نام دانش‌آموز</label><input id="pmStudent" maxlength="80" placeholder="نام دانش‌آموز"><label>موضوع پیام</label><input id="pmSubject" maxlength="120" placeholder="موضوع کوتاه پیام"><label>پیام و نکات مهم</label><textarea id="pmMessage" maxlength="3000" rows="6" placeholder="پیام خود را اینجا بنویسید..."></textarea><button type="button" onclick="sendParentMessage()">📨 ارسال پیام به آموزگار</button><p id="pmStatus" role="status"></p></div>';
+  return;
+ }
  const box=$("portalContent");box.classList.remove("hidden");
  const g=selectedGrade,gn=gradeName(g);
  if(which==="education"){
@@ -331,7 +337,31 @@ function cancelPostEdit(clear=true){
  if(clear){$("postTitle").value="";$("postSubject").value="";$("postContent").value="";$("postDate").value="";}
 }
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
-async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
+async async function sendParentMessage(){
+ const status=$("pmStatus"),parent=$("pmParent").value.trim(),student=$("pmStudent").value.trim(),subject=$("pmSubject").value.trim(),message=$("pmMessage").value.trim();
+ if(!parent||!student||!subject||!message){status.textContent="لطفاً همه کادرها را کامل کنید.";return}
+ if(!db){status.textContent="ارتباط با سامانه برقرار نیست.";return}
+ status.textContent="در حال ارسال پیام...";
+ const {error}=await db.from("parent_messages").insert({grade:selectedGrade,parent_name:parent,student_name:student,subject,message});
+ if(error){status.textContent=error.code==="42P01"||error.code==="PGRST205"?"جدول پیام‌های والدین هنوز ساخته نشده است؛ آموزگار باید دستور راه‌اندازی را در پایگاه داده اجرا کند.":"ارسال پیام انجام نشد؛ تنظیمات دسترسی جدول را بررسی کنید.";return}
+ status.textContent="پیام شما با موفقیت برای آموزگار ارسال شد.";
+ $("pmParent").value="";$("pmStudent").value="";$("pmSubject").value="";$("pmMessage").value="";
+}
+async function loadParentMessages(){
+ const target=$("parentMessagesList");if(!target)return;
+ if(!db){target.textContent="اتصال پایگاه داده برقرار نیست.";return}
+ target.textContent="در حال دریافت پیام‌ها...";
+ const {data,error}=await db.from("parent_messages").select("id,grade,parent_name,student_name,subject,message,created_at,is_read").order("created_at",{ascending:false}).limit(200);
+ if(error){target.textContent="دریافت پیام‌ها ناموفق بود؛ مطمئن شوید جدول و دسترسی‌های آن راه‌اندازی شده‌اند.";return}
+ if(!data.length){target.textContent="هنوز پیامی از والدین ثبت نشده است.";return}
+ target.innerHTML=data.map(m=>'<article class="card" style="margin:10px 0"><b>پایه '+gradeName(Number(m.grade))+' | '+escapeHtml(m.subject)+'</b><p>👤 والد: '+escapeHtml(m.parent_name)+' | دانش‌آموز: '+escapeHtml(m.student_name)+'</p><p style="white-space:pre-wrap">'+escapeHtml(m.message)+'</p><small>'+new Date(m.created_at).toLocaleString("fa-IR")+'</small><p>'+(m.is_read?'✅ خوانده‌شده':'🟠 خوانده‌نشده')+'</p><button type="button" onclick="markParentMessageRead('+Number(m.id)+')">علامت‌گذاری به‌عنوان خوانده‌شده</button></article>').join("");
+}
+async function markParentMessageRead(id){
+ const {error}=await db.from("parent_messages").update({is_read:true}).eq("id",id);
+ if(error){alert("به‌روزرسانی وضعیت پیام انجام نشد.");return}
+ loadParentMessages();
+}
+function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
 </script><script src="exams.js?v=9"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=60"></script><script id="jalaliCalendarPatch">
 (function(){
@@ -374,3 +404,10 @@ show("portal");
 })();
 </script></body></html>
 <style>#portalMenu{scroll-margin-top:18px}</style>
+<style>
+.parent-message-form{display:grid;gap:10px;max-width:720px;margin:16px auto;padding:18px;background:#f7fbff;border:1px solid #d7e6f7;border-radius:16px}
+.parent-message-form label{font-weight:bold;color:#294b70}
+.parent-message-form input,.parent-message-form textarea{box-sizing:border-box;width:100%;padding:12px;border:1px solid #c8d8e9;border-radius:10px;font:inherit}
+.parent-message-form button{padding:13px;border-radius:12px;background:linear-gradient(135deg,#17477d,#2877bd);color:white;font-weight:bold}
+#parentMessagesList .card{border:1px solid #dce8f5}
+</style>
