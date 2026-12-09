@@ -147,6 +147,14 @@ const baseLessons={
 5:[["فارسی","از متن، پیام اصلی و دو شاهد برای آن پیدا کن."],["ریاضی","در کسرهای هم‌مخرج، صورت‌ها را برای جمع با هم جمع می‌کنیم."],["علوم","انرژی به شکل‌های گوناگون مانند نور، گرما و حرکت دیده می‌شود."] ],
 6:[["فارسی","متن را بخوان؛ واژه‌های مهم، معنی بیت‌ها و پیام درس را یادداشت کن."],["ریاضی","عددهای اعشاری را با ارزش مکانی دهم، صدم و هزارم مقایسه کن."],["علوم","در یک مدار ساده، باتری، سیم و لامپ اجزای اصلی هستند."] ]
 };
+function scrollToPortalSection(){
+ requestAnimationFrame(()=>setTimeout(()=>{
+  const target=$("portalContent");
+  if(!target||target.classList.contains("hidden"))return;
+  const top=target.getBoundingClientRect().top+window.pageYOffset-16;
+  window.scrollTo({top:Math.max(0,top),behavior:"smooth"});
+ },60));
+}
 function openSection(which){
  const box=$("portalContent");box.classList.remove("hidden");
  const g=selectedGrade,gn=gradeName(g);
@@ -154,17 +162,19 @@ function openSection(which){
   box.innerHTML='<h2>💬 ارتباط والدین با آموزگار | پایه '+gn+'</h2><p class="tipbox">پیام یا نکته مهم خود را بنویسید. پیام شما مستقیماً به پنل آموزگار ارسال می‌شود.</p><form id="parentMessageForm" class="parent-message-form" autocomplete="off"><label for="pmParent">نام والدین یا سرپرست</label><input id="pmParent" name="parent_sender_name" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="نام و نام خانوادگی"><label for="pmPhone">شماره تماس والدین</label><input id="pmPhone" name="parent_contact_number" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="مثلاً 09123456789"><label for="pmStudent">نام دانش‌آموز</label><input id="pmStudent" name="school_student_name" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="نام دانش‌آموز"><label for="pmSubject">موضوع پیام</label><input id="pmSubject" name="parent_message_topic_2026" type="text" autocomplete="new-password" autocorrect="off" spellcheck="false" maxlength="120" placeholder="موضوع کوتاه پیام"><label for="pmMessage">پیام و نکات مهم</label><textarea id="pmMessage" name="parent_message_body" autocomplete="off" maxlength="3000" rows="6" placeholder="پیام خود را اینجا بنویسید..."></textarea><button id="sendParentMessageBtn" type="submit">📨 ارسال پیام به آموزگار</button><p id="pmStatus" role="status" aria-live="polite"></p></form>';
   const parentForm=$("parentMessageForm");
   if(parentForm)parentForm.addEventListener("submit",function(event){event.preventDefault();sendParentMessage(event)});
+  scrollToPortalSection();
   return;
  }
  if(which==="education"){
  box.innerHTML='<h2>📚 آموزش‌های پایه '+gn+'</h2><p class="tipbox">آموزش کتاب‌ها و درس‌هایی که آموزگار برای این پایه ثبت کرده است، در این بخش قرار می‌گیرد.</p><div id="postList">در حال دریافت آموزش‌ها...</div>';
- loadPosts("lesson",box);return;
+ loadPosts("lesson",box);scrollToPortalSection();return;
  }
- if(which==="games"){renderGradeGame(box,g);return}
+ if(which==="games"){renderGradeGame(box,g);scrollToPortalSection();return}
  const type={homework:"homework",schedule:"schedule",notices:"notice"}[which];
  const title={homework:"📝 تکالیف روزانه",schedule:"📅 برنامه کلاسی",notices:"📢 اطلاعیه‌های مدرسه"}[which];
  box.innerHTML='<h2>'+title+' | پایه '+gn+'</h2><p>مواردی که آموزگار برای این پایه منتشر کرده است در این قسمت نمایش داده می‌شود.</p><div id="postList">در حال دریافت اطلاعات...</div>';
  loadPosts(type,box);
+ scrollToPortalSection();
 }
 
 /* فارسی پایه دوم: محتوای آموزشی بازنویسی‌شده و تمرین‌های اختصاصی */
