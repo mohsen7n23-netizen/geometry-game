@@ -127,10 +127,30 @@ function renderGrade2Persian(box){
  box.innerHTML='<h2>📚 فارسی پایه دوم | درس‌به‌درس</h2><p class="tipbox">۱۷ درس آموزشی؛ هر درس شامل آموزش مهارت، روخوانی صوتی، تمرین، آزمون و بازی است.</p><div class="grade-grid" id="g2LessonGrid"></div><div id="g2LessonPanel" class="card"><p>برای شروع، یکی از درس‌ها را انتخاب کن.</p></div>';
  $("g2LessonGrid").innerHTML=grade2Persian.map((x,i)=>'<button class="grade-tile" onclick="openG2Lesson('+i+')"><span class="grade-icon">📖</span><strong>درس '+(i+1)+'</strong><small>'+safe(x[0])+'</small></button>').join("");
 }
-function speakG2(textValue){if(!("speechSynthesis" in window)){alert("پخش صوت در این مرورگر پشتیبانی نمی‌شود.");return}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(textValue);u.lang="fa-IR";u.rate=.82;u.pitch=1;speechSynthesis.speak(u)}
+function speakG2(textValue){
+ const synth=window.speechSynthesis;
+ if(!synth || typeof window.SpeechSynthesisUtterance==="undefined"){
+  const status=document.getElementById("g2AudioStatus");
+  if(status)status.textContent="پخش صوت در این مرورگر پشتیبانی نمی‌شود. صفحه را با Chrome باز کن.";
+  return;
+ }
+ synth.cancel();
+ const u=new window.SpeechSynthesisUtterance(String(textValue||""));
+ u.lang="fa-IR";u.rate=.88;u.pitch=1;
+ const voices=synth.getVoices();
+ const faVoice=voices.find(v=>/^fa([_-]|$)/i.test(v.lang)) || voices.find(v=>/persian|فارسی/i.test(v.name));
+ if(faVoice)u.voice=faVoice;
+ const status=document.getElementById("g2AudioStatus");
+ if(status)status.textContent=faVoice?"در حال پخش صدای فارسی…":"در حال تلاش برای پخش؛ اگر صدا پخش نشد، صدای فارسی دستگاه فعال نیست.";
+ u.onstart=()=>{if(status)status.textContent="🔊 صدا در حال پخش است."};
+ u.onend=()=>{if(status)status.textContent="پخش صوت تمام شد."};
+ u.onerror=(e)=>{if(status)status.textContent="پخش صوت انجام نشد ("+(e.error||"خطای صوت")+"). در تنظیمات گوشی، موتور تبدیل نوشتار به گفتار و صدای فارسی را فعال کن."};
+ // بعضی گوشی‌های اندرویدی فهرست صداها را با کمی تأخیر آماده می‌کنند.
+ setTimeout(()=>{try{synth.speak(u)}catch(err){if(status)status.textContent="مرورگر نتوانست صدا را اجرا کند."}},120);
+}
 function openG2Lesson(i){
  g2Current=i;g2Answered=false;const x=grade2Persian[i],p=$("g2LessonPanel");
- p.innerHTML='<h2>درس '+(i+1)+' : '+safe(x[0])+'</h2><div class="visual"><div style="font-size:48px">🌟 📚 ✨</div><p>با دقت بخوان، گوش بده و تمرین کن.</p></div><h3>📖 آموزش درس</h3><p class="lessonText">'+safe(x[1])+'</p><button onclick="speakG2(grade2Persian[g2Current][1])">🔊 شنیدن آموزش</button><button class="backBtn" onclick="speechSynthesis.cancel()">⏹ توقف صدا</button><h3>🎯 مهارت‌های این درس</h3><p>'+safe(x[2])+'</p><div class="tipbox">✍️ تمرین: '+safe(x[6])+'</div><h3>🧠 تمرین و تکرار</h3><p>'+safe(x[3])+'</p><div id="g2QuizOptions">'+x[4].map((v,j)=>'<button class="opt" onclick="answerG2('+j+')">'+safe(v)+'</button>').join("")+'</div><p id="g2Feedback"></p><button onclick="speakG2(grade2Persian[g2Current][3])">🔊 شنیدن پرسش</button><h3>🎮 بازی واژه‌یاب</h3><p>گزینه‌ای را انتخاب کن که با مهارت این درس ارتباط دارد.</p><button onclick="g2MiniGame()">شروع بازی</button><p id="g2GameFeedback"></p><hr><button class="backBtn" onclick="openG2Lesson('+Math.max(0,i-1)+')" '+(i===0?'disabled':'')+'>درس قبلی</button><button onclick="openG2Lesson('+Math.min(16,i+1)+')" '+(i===16?'disabled':'')+'>درس بعدی ⟵</button>';
+ p.innerHTML='<h2>درس '+(i+1)+' : '+safe(x[0])+'</h2><div class="visual"><div style="font-size:48px">🌟 📚 ✨</div><p>با دقت بخوان، گوش بده و تمرین کن.</p></div><h3>📖 آموزش درس</h3><p class="lessonText">'+safe(x[1])+'</p><button onclick="speakG2(grade2Persian[g2Current][1])">🔊 شنیدن آموزش</button><button class="backBtn" onclick="window.speechSynthesis&&window.speechSynthesis.cancel()">⏹ توقف صدا</button><p id="g2AudioStatus" class="tipbox" aria-live="polite">برای شنیدن آموزش، دکمه پخش را بزن.</p><h3>🎯 مهارت‌های این درس</h3><p>'+safe(x[2])+'</p><div class="tipbox">✍️ تمرین: '+safe(x[6])+'</div><h3>🧠 تمرین و تکرار</h3><p>'+safe(x[3])+'</p><div id="g2QuizOptions">'+x[4].map((v,j)=>'<button class="opt" onclick="answerG2('+j+')">'+safe(v)+'</button>').join("")+'</div><p id="g2Feedback"></p><button onclick="speakG2(grade2Persian[g2Current][3])">🔊 شنیدن پرسش</button><h3>🎮 بازی واژه‌یاب</h3><p>گزینه‌ای را انتخاب کن که با مهارت این درس ارتباط دارد.</p><button onclick="g2MiniGame()">شروع بازی</button><p id="g2GameFeedback"></p><hr><button class="backBtn" onclick="openG2Lesson('+Math.max(0,i-1)+')" '+(i===0?'disabled':'')+'>درس قبلی</button><button onclick="openG2Lesson('+Math.min(16,i+1)+')" '+(i===16?'disabled':'')+'>درس بعدی ⟵</button>';
  p.scrollIntoView({behavior:"smooth",block:"start"});
 }
 function answerG2(j){if(g2Answered)return;g2Answered=true;const x=grade2Persian[g2Current],ok=j===x[5];if(ok)g2Score++;$("g2Feedback").textContent=ok?"آفرین! پاسخ درست است ⭐":"یک بار دیگر آموزش را بخوان. پاسخ درست: "+x[4][x[5]];[...$("g2QuizOptions").children].forEach((b,k)=>{b.disabled=true;if(k===x[5])b.style.background="#c9f4dc";else if(k===j)b.style.background="#ffdce2"});$("g2Feedback").textContent+=" | امتیاز تمرین: "+g2Score;}
