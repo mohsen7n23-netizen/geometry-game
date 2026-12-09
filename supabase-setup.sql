@@ -53,3 +53,7 @@ drop policy if exists "teacher can delete school posts" on public.school_posts;
 create policy "teacher can delete school posts" on public.school_posts
 for delete to authenticated
 using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'teacher');
+
+
+-- افزودن تاریخ تقویمی برای تکالیف روزانه (برای سامانه‌های راه‌اندازی‌شده قبلی)
+alter table public.school_posts add column if not exists due_date date;
