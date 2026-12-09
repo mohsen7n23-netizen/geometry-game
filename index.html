@@ -137,7 +137,7 @@ function lesson(){show("lesson");let a=L[li];$("count").textContent="آموزش 
 
 let selectedGrade=2;
 function gradeName(g){return ["اول","دوم","سوم","چهارم","پنجم","ششم"][g-1]}
-function chooseGrade(g){selectedGrade=g;const welcome=document.querySelector(".portal-welcome");if(welcome)welcome.classList.add("hidden");$("portalMenu").classList.remove("hidden");$("gradeTitle").textContent="بخش‌های پایه "+gradeName(g);$("portalContent").classList.remove("hidden");$("portalContent").innerHTML='<p class="muted">یکی از بخش‌های آموزشی را انتخاب کن.</p>';let change=$("changeGradeBtn");if(!change){change=document.createElement("button");change.id="changeGradeBtn";change.type="button";change.className="backBtn";change.textContent="↩ تغییر پایه";change.onclick=()=>{if(welcome)welcome.classList.remove("hidden");$("portalMenu").classList.add("hidden");$("portalContent").classList.add("hidden");$("portalContent").innerHTML="";};$("portalMenu").insertBefore(change,$("portalMenu").firstChild);}if(change)change.style.display="inline-flex";}
+function chooseGrade(g){selectedGrade=g;const welcome=document.querySelector(".portal-welcome");if(welcome)welcome.classList.add("hidden");$("portalMenu").classList.remove("hidden");$("gradeTitle").textContent="بخش‌های پایه "+gradeName(g);$("portalContent").classList.remove("hidden");$("portalContent").innerHTML='<p class="muted">یکی از بخش‌های آموزشی را انتخاب کن.</p>';let change=$("changeGradeBtn");if(!change){change=document.createElement("button");change.id="changeGradeBtn";change.type="button";change.className="backBtn";change.textContent="↩ تغییر پایه";change.onclick=()=>{if(welcome)welcome.classList.remove("hidden");$("portalMenu").classList.add("hidden");$("portalContent").classList.add("hidden");$("portalContent").innerHTML="";};$("portalMenu").insertBefore(change,$("portalMenu").firstChild);}if(change)change.style.display="inline-flex";requestAnimationFrame(()=>{$("portalMenu").scrollIntoView({behavior:"smooth",block:"start"});});}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const baseLessons={
 1:[["فارسی","نشانه‌ها را با صدای بلند بخوان و برای هر نشانه یک واژه پیدا کن."],["ریاضی","عددهای ۱ تا ۲۰ را بشمار؛ هر عدد را با تعداد همان‌قدر مهره نشان بده."],["علوم","چیزهای زنده به آب، هوا و مراقبت نیاز دارند."] ],
@@ -373,3 +373,4 @@ show("portal");
  new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true});
 })();
 </script></body></html>
+<style>#portalMenu{scroll-margin-top:18px}</style>
