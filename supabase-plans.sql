@@ -12,10 +12,11 @@ create table if not exists public.school_lesson_plans (
 alter table public.school_lesson_plans enable row level security;
 drop policy if exists "Public can read lesson plans" on public.school_lesson_plans;
 drop policy if exists "Teacher reads lesson plans" on public.school_lesson_plans;
-create policy "Teacher reads lesson plans" on public.school_lesson_plans for select to authenticated using ((auth.jwt()->'app_metadata'->>'role')='teacher');
+drop policy if exists "Anyone can read lesson plans" on public.school_lesson_plans;
+create policy "Anyone can read lesson plans" on public.school_lesson_plans for select to anon, authenticated using (true);
 drop policy if exists "Teacher manages lesson plans" on public.school_lesson_plans;
 create policy "Teacher manages lesson plans" on public.school_lesson_plans for all to authenticated using ((auth.jwt()->'app_metadata'->>'role')='teacher') with check ((auth.jwt()->'app_metadata'->>'role')='teacher');
 revoke all on public.school_lesson_plans from anon;
-grant select on public.school_lesson_plans to authenticated;
+grant select on public.school_lesson_plans to anon, authenticated;
 grant insert,update,delete on public.school_lesson_plans to authenticated;
 grant usage,select on sequence public.school_lesson_plans_id_seq to authenticated;
