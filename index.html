@@ -30,7 +30,8 @@ table th{background:#eaf2ff}
 <hr><h3>📚 مدیریت محتوای مدرسه</h3>
 <p>آموزش، تکلیف، برنامه کلاسی و اطلاعیه را برای پایه موردنظر منتشر کن.</p>
 <select id="postGrade" style="font:inherit;padding:10px"><option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option><option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6">پایه ششم</option></select>
-<select id="postType" style="font:inherit;padding:10px"><option value="homework">تکلیف روزانه</option><option value="lesson">آموزش</option><option value="schedule">برنامه کلاسی</option><option value="notice">اطلاعیه</option></select>
+<select id="postType" onchange="togglePostDate()" style="font:inherit;padding:10px"><option value="homework">تکلیف روزانه</option><option value="lesson">آموزش</option><option value="schedule">برنامه کلاسی</option><option value="notice">اطلاعیه</option></select>
+<label id="postDateWrap" style="display:block">📅 تاریخ انجام تکلیف: <input id="postDate" type="date" style="font:inherit;padding:10px"></label>
 <input id="postSubject" placeholder="نام درس یا موضوع (اختیاری)">
 <input id="postTitle" placeholder="عنوان">
 <textarea id="postContent" placeholder="متن آموزش یا تکلیف را بنویس..." style="width:95%;min-height:130px;padding:12px;font:inherit;border:1px solid #ccd;border-radius:9px"></textarea>
@@ -95,10 +96,11 @@ function showLessonCard(i){const x=baseLessons[selectedGrade][i];$("lessonCard")
 async function loadPosts(type,box){
  const target=box.querySelector("#postList");if(!target)return;
  if(!db){target.textContent="اتصال سامانه برقرار نیست.";return}
- const {data,error}=await db.from("school_posts").select("id,grade,post_type,subject,title,content,created_at").eq("grade",selectedGrade).eq("post_type",type).order("created_at",{ascending:false});
+ let query=db.from("school_posts").select("id,grade,post_type,subject,title,content,created_at,due_date").eq("grade",selectedGrade).eq("post_type",type);
+ const {data,error}=await (type==="homework"?query.order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false}):query.order("created_at",{ascending:false}));
  if(error){target.textContent="دریافت اطلاعات انجام نشد. آموزگار باید جدول‌های سامانه را راه‌اندازی کند.";return}
  if(!data.length){target.textContent="هنوز موردی برای این پایه ثبت نشده است.";return}
- target.innerHTML=data.map(p=>'<article class="card"><h3>'+safe(p.title)+'</h3>'+(p.subject?'<b>'+safe(p.subject)+'</b>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><small class="muted">'+new Date(p.created_at).toLocaleDateString("fa-IR")+'</small></article>').join("");
+ target.innerHTML=data.map(p=>'<article class="card"><h3>'+safe(p.title)+'</h3>'+(p.subject?'<b>'+safe(p.subject)+'</b>':'')+(p.due_date?'<p>📅 تاریخ تکلیف: <b>'+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</b></p>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><small class="muted">'+new Date(p.created_at).toLocaleDateString("fa-IR")+'</small></article>').join("");
 }
 const gradeGames={
 1:[["کدام عدد بعد از ۴ می‌آید؟",["۳","۵","۷"],1],["کدام حرف آغاز واژه «آب» است؟",["آ","ب","م"],0],["۲+۱ چند می‌شود؟",["۲","۳","۴"],1]],
@@ -130,21 +132,24 @@ async function teacherLogin(){if(!db){$("teacherMsg").textContent="اتصال پ
 async function loadResults(){if(!db)return;const {data,error}=await db.from("geometry_results").select("student_name,score,correct_answers,wrong_answers,created_at").order("created_at",{ascending:false});if(error){$("resultsTable").textContent="دریافت نتایج ناموفق بود.";return}if(!data.length){$("resultsTable").textContent="هنوز کارنامه‌ای ثبت نشده است.";return}let html='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:center"><tr><th>نام دانش‌آموز</th><th>نمره</th><th>درست</th><th>غلط</th><th>تاریخ</th></tr>';data.forEach(x=>{html+='<tr><td>'+escapeHtml(x.student_name)+'</td><td>'+x.score+'/20</td><td>'+x.correct_answers+'</td><td>'+x.wrong_answers+'</td><td>'+new Date(x.created_at).toLocaleString("fa-IR")+'</td></tr>'});$("resultsTable").innerHTML=html+'</table></div>'}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
+function togglePostDate(){const isHomework=$("postType").value==="homework";$("postDateWrap").style.display=isHomework?"block":"none";$("postDate").required=isHomework}
+togglePostDate();
 async function publishPost(){
  const msg=$("postMsg");if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
- const title=$("postTitle").value.trim(),content=$("postContent").value.trim();
+ const title=$("postTitle").value.trim(),content=$("postContent").value.trim(),postType=$("postType").value,dueDate=$("postDate").value;
  if(!title||!content){msg.textContent="عنوان و متن را کامل کن.";return}
- const {error}=await db.from("school_posts").insert({grade:Number($("postGrade").value),post_type:$("postType").value,subject:$("postSubject").value.trim(),title,content});
+ if(postType==="homework"&&!dueDate){msg.textContent="لطفاً تاریخ انجام تکلیف را از تقویم انتخاب کن.";return}
+ const {error}=await db.from("school_posts").insert({grade:Number($("postGrade").value),post_type:postType,subject:$("postSubject").value.trim(),title,content,due_date:postType==="homework"?dueDate:null});
  if(error){msg.textContent="انتشار انجام نشد. ابتدا دستورهای SQL جدید را در Supabase اجرا کن.";return}
- $("postTitle").value="";$("postSubject").value="";$("postContent").value="";
+ $("postTitle").value="";$("postSubject").value="";$("postContent").value="";$("postDate").value="";
  msg.textContent="✅ با موفقیت منتشر شد و در پنل همان پایه نمایش داده می‌شود.";loadTeacherPosts();
 }
 async function loadTeacherPosts(){
  const area=$("teacherPosts");if(!db){area.textContent="اتصال برقرار نیست.";return}
- const {data,error}=await db.from("school_posts").select("id,grade,post_type,subject,title,content,created_at").order("created_at",{ascending:false});
+ const {data,error}=await db.from("school_posts").select("id,grade,post_type,subject,title,content,created_at,due_date").order("created_at",{ascending:false});
  if(error){area.textContent="برای فعال‌شدن این بخش، SQL جدید را اجرا کن.";return}
  if(!data.length){area.textContent="هنوز محتوایی منتشر نشده است.";return}
- area.innerHTML=data.map(p=>'<article class="card"><b>پایه '+gradeName(p.grade)+' | '+safe(p.post_type)+'</b><h4>'+safe(p.title)+'</h4><p>'+safe(p.content)+'</p><button onclick="deletePost('+p.id+')">حذف</button></article>').join("");
+ area.innerHTML=data.map(p=>'<article class="card"><b>پایه '+gradeName(p.grade)+' | '+(p.post_type==="homework"?"تکلیف روزانه":p.post_type==="lesson"?"آموزش":p.post_type==="schedule"?"برنامه کلاسی":"اطلاعیه")+'</b><h4>'+safe(p.title)+'</h4>'+(p.due_date?'<p>📅 تاریخ انجام: '+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p>':'')+'<p>'+safe(p.content)+'</p><button onclick="deletePost('+p.id+')">🗑️ حذف توسط آموزگار</button></article>').join("");
 }
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";loadTeacherPosts()}
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
