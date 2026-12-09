@@ -175,7 +175,7 @@ async function loadPosts(type,box){
   data.forEach(p=>{const key=p.due_date||"بدون تاریخ";if(!groups.has(key))groups.set(key,[]);groups.get(key).push(p)});
   window.homeworkGroups=Object.fromEntries(groups);
   const persianDate=key=>{if(key==="بدون تاریخ")return key;const [y,m,d]=key.split("-").map(Number);return new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"}).format(new Date(y,m-1,d,12))};
-  target.innerHTML='<div class="homework-folder-grid">'+Array.from(groups.entries()).map(([date,posts])=>{let day="بدون تاریخ";if(date!=="بدون تاریخ"){const [y,m,d]=date.split("-").map(Number);day=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{weekday:"long"}).format(new Date(y,m-1,d,12));}return '<button class="homework-folder" onclick="openHomeworkFolder(\\''+safe(date)+'\\')"><strong>'+safe(day+" | "+persianDate(date))+'</strong></button>';}).join("")+'</div>';
+  target.innerHTML='<div class="homework-folder-grid">'+Array.from(groups.entries()).map(([date,posts])=>{let day="بدون تاریخ";if(date!=="بدون تاریخ"){const [y,m,d]=date.split("-").map(Number);day=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{weekday:"long"}).format(new Date(y,m-1,d,12));}return '<button class="homework-folder" data-homework-date="'+safe(date)+'" onclick="openHomeworkFolder(this.dataset.homeworkDate)"><strong>'+safe(day+" | "+persianDate(date))+'</strong></button>';}).join("")+'</div>';
   return;
  }
  target.innerHTML=data.map(p=>'<article class="card"><h3>'+safe(p.title)+'</h3>'+(p.subject?'<b>'+safe(p.subject)+'</b>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><small class="muted">'+new Date(p.created_at).toLocaleDateString("fa-IR")+'</small></article>').join("");
