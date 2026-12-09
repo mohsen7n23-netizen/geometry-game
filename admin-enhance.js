@@ -20,7 +20,7 @@ function setupPlans(){
  const heading=[...box.children].find(x=>x.tagName==="H3"||x.tagName==="P");
  if(heading&&heading.parentElement===box){let anchor=heading;while(anchor.nextElementSibling&&anchor.nextElementSibling!==grade)anchor=anchor.nextElementSibling;}
  const fields=[grade,type,subject,title,year,date,content].filter(Boolean);
- const saveHolder=save.parentElement;
+ const saveHolder=save;
  const list=[...box.children].find(x=>x.id==="paList");
  fields.forEach(el=>{const holder=el.closest("label")||el; if(holder.parentElement!==box)box.insertBefore(holder,saveHolder||list||null)});
  const codeLabel=document.createElement("div");codeLabel.className="plan-import-area";codeLabel.innerHTML="<h4>✍️ ورود دستی</h4><p class='enhance-muted'>متن طرح درس را مستقیم در کادر بالا بنویس؛ یا از کد آماده و فایل در بخش‌های پایین استفاده کن.</p>";
