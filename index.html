@@ -268,4 +268,4 @@ function cancelPostEdit(clear=true){
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
-</script><script src="exams.js?v=1"></script><script src="plans.js?v=4"></script></body></html>
+</script><script src="exams.js?v=1"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=1"></script></body></html>
