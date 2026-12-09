@@ -216,8 +216,9 @@ function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 let editingPostId=null;
 let teacherPostsCache=[];
 function togglePostDate(){
- const type=$("postType").value,isHomework=type==="homework",isLesson=type==="lesson";
- $("postDateWrap").style.display=isHomework?"block":"none";$("postDate").required=isHomework;
+ const type=$("postType").value,isDated=type==="homework"||type==="notice",isLesson=type==="lesson";
+ $("postDateWrap").style.display=isDated?"block":"none";$("postDate").required=isDated;
+ const dateLabel=$("postDateWrap")?.firstChild;if(dateLabel)dateLabel.textContent=type==="notice"?"📅 تاریخ انتشار اطلاعیه: ":"📅 تاریخ انجام تکلیف: ";
  $("lessonEntryHint").style.display=isLesson?"block":"none";
  $("postSubject").placeholder=isLesson?"نام کتاب (مثلاً فارسی، ریاضی، علوم)":"نام درس یا موضوع (اختیاری)";
  $("postTitle").placeholder=isLesson?"عنوان درس (مثلاً درس ۱: نام درس)":"عنوان";
@@ -228,8 +229,8 @@ async function publishPost(){
  const msg=$("postMsg");if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
  const title=$("postTitle").value.trim(),content=$("postContent").value.trim(),postType=$("postType").value,dueDate=$("postDate").value;
  if(!title||!content){msg.textContent="عنوان و متن را کامل کن.";return}
- if(postType==="homework"&&!dueDate){msg.textContent="لطفاً تاریخ انجام تکلیف را از تقویم انتخاب کن.";return}
- const postData={grade:Number($("postGrade").value),post_type:postType,subject:$("postSubject").value.trim(),title,content,due_date:postType==="homework"?dueDate:null};
+ if((postType==="homework"||postType==="notice")&&!dueDate){msg.textContent=postType==="notice"?"لطفاً تاریخ انتشار اطلاعیه را از تقویم انتخاب کن.":"لطفاً تاریخ انجام تکلیف را از تقویم انتخاب کن.";return}
+ const postData={grade:Number($("postGrade").value),post_type:postType,subject:$("postSubject").value.trim(),title,content,due_date:(postType==="homework"||postType==="notice")?dueDate:null};
  let error;
  if(editingPostId!==null){
   ({error}=await db.from("school_posts").update(postData).eq("id",editingPostId));
@@ -270,7 +271,7 @@ function cancelPostEdit(clear=true){
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
-</script><script src="exams.js?v=1"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=55"></script><script id="jalaliCalendarPatch">
+</script><script src="exams.js?v=1"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=58"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
  const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
