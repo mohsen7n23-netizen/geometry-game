@@ -13,33 +13,57 @@ function addStyle(){const s=document.createElement("style");s.textContent=`
 function setupPlans(){
  const box=$("planAdmin");if(!box||$("planEntryTabs"))return;
  const save=$("paSave");if(!save)return;
+ const originalFields=["paGrade","paType","paSubject","paTitle","paYear","paDate","paContent"];
  const manual=document.createElement("div");manual.id="planManualArea";manual.className="enhance-box";
- const fields=["paGrade","paType","paSubject","paTitle","paYear","paDate","paContent"];
- fields.forEach(id=>{const el=$(id);if(el)manual.appendChild(el.closest("label")||el)});
- const fileTools=document.createElement("div");fileTools.className="enhance-box";
- fileTools.innerHTML='<h4>📎 بارگذاری فایل در فرم ورود دستی</h4><p class="enhance-muted">ابتدا پایه، نوع طرح درس و کتاب را انتخاب کن؛ سپس فایل TXT یا JSON را انتخاب کن تا متن آن در فرم قرار بگیرد.</p><input id="planManualFile" type="file" accept=".txt,.json,text/plain,application/json"><p id="planManualFileMsg" aria-live="polite"></p>';
- manual.appendChild(fileTools);
- ["paSave","paCancel","paMsg"].forEach(id=>{const el=$(id);if(el)manual.appendChild(el)});
- const code=document.createElement("div");code.id="planCodeArea";code.className="enhance-box";code.hidden=true;
- const codeGrade=$("paGrade").cloneNode(true);codeGrade.id="planCodeGrade";
- const codeType=$("paType").cloneNode(true);codeType.id="planCodeType";
- const codeSubject=$("paSubject").cloneNode(true);codeSubject.id="planCodeSubject";
- code.innerHTML='<h4>⚡ ثبت طرح درس با کد آماده</h4><p class="enhance-muted">مشخصات طرح درس را مانند ورود دستی انتخاب کن، سپس کد آماده را وارد کن.</p><label>پایه</label>';
- code.append(codeGrade);
- code.insertAdjacentHTML("beforeend",'<label>نوع طرح درس</label>');
- code.append(codeType);
- code.insertAdjacentHTML("beforeend",'<label>کتاب / درس</label>');
- code.append(codeSubject);
- code.insertAdjacentHTML("beforeend",'<input id="planCodeTitle" placeholder="عنوان طرح درس"><input id="planCodeYear" placeholder="سال تحصیلی؛ مثال ۱۴۰۵-۱۴۰۶"><input id="planCodeDate" placeholder="تاریخ یا ماه اجرا (اختیاری)"><p class="enhance-muted">کد JSON را در کادر زیر قرار بده.</p><textarea id="planJsonCode" rows="7" dir="ltr" placeholder=\'{ "title":"عنوان", "content":"متن کامل طرح درس" }\'></textarea><button class="enhance-btn" id="loadPlanJson" type="button">بارگذاری کد در فرم</button><p id="planJsonMsg" aria-live="polite"></p>');
+ const fieldsWrap=document.createElement("div");fieldsWrap.className="enhance-box";
+ fieldsWrap.innerHTML="<h4>✍️ مشخصات و محتوای طرح درس</h4>";
+ originalFields.forEach(id=>{const el=$(id);if(el){const holder=el.closest("label")||el;fieldsWrap.appendChild(holder)}});
+ manual.appendChild(fieldsWrap);
+ const actions=document.createElement("div");actions.className="enhance-box";
+ ["paSave","paCancel","paMsg"].forEach(id=>{const el=$(id);if(el)actions.appendChild(el)});
+ manual.appendChild(actions);
+
+ function makeMeta(prefix){
+  const wrap=document.createElement("div");wrap.className="enhance-box";
+  const grade=$("paGrade").cloneNode(true);grade.id=prefix+"Grade";
+  const type=$("paType").cloneNode(true);type.id=prefix+"Type";
+  const subject=$("paSubject").cloneNode(true);subject.id=prefix+"Subject";
+  const title=document.createElement("input");title.id=prefix+"Title";title.placeholder="عنوان طرح درس";
+  const year=document.createElement("input");year.id=prefix+"Year";year.placeholder="سال تحصیلی؛ مثال ۱۴۰۵-۱۴۰۶";
+  const date=document.createElement("input");date.id=prefix+"Date";date.placeholder="تاریخ یا ماه اجرا (اختیاری)";
+  wrap.innerHTML="<h4>مشخصات طرح درس</h4><p class='enhance-muted'>ابتدا همه مشخصات را انتخاب یا وارد کن، سپس کد یا فایل را بارگذاری کن.</p>";
+  [["پایه",grade],["نوع طرح درس",type],["کتاب / درس",subject],["عنوان",title],["سال تحصیلی",year],["تاریخ اجرا",date]].forEach(([label,el])=>{const l=document.createElement("label");l.textContent=label;l.appendChild(el);wrap.appendChild(l)});
+  return {wrap,grade,type,subject,title,year,date};
+ }
+ const code=document.createElement("div");code.id="planCodeArea";code.hidden=true;
+ const cm=makeMeta("planCode");code.appendChild(cm.wrap);
+ code.insertAdjacentHTML("beforeend","<h4>⚡ کد آماده</h4><textarea id='planJsonCode' rows='8' dir='ltr' placeholder='{ \"content\": \"متن کامل طرح درس\" }'></textarea><button class='enhance-btn' id='loadPlanJson' type='button'>بارگذاری کد و آماده‌سازی انتشار</button><p id='planJsonMsg' aria-live='polite'></p>");
+ const file=document.createElement("div");file.id="planFileArea";file.hidden=true;
+ const fm=makeMeta("planFile");file.appendChild(fm.wrap);
+ file.insertAdjacentHTML("beforeend","<h4>📎 بارگذاری فایل</h4><input id='planEntryFile' type='file' accept='.txt,.json,text/plain,application/json'><button class='enhance-btn' id='loadPlanFile' type='button'>بارگذاری فایل و آماده‌سازی انتشار</button><p id='planFileMsg' aria-live='polite'></p>");
  const tabs=document.createElement("div");tabs.id="planEntryTabs";tabs.className="teacher-subnav";
- tabs.innerHTML='<button type="button" data-plan-tab="planManualArea">✍️ ورود دستی + فایل</button><button type="button" data-plan-tab="planCodeArea">⚡ با کد آماده</button>';
- const published=[...box.children].filter(x=>!fields.some(id=>{const el=$(id);return el&&(x===el||x.contains(el))})&&![ "H3","P"].includes(x.tagName));
- box.append(tabs,manual,code);published.forEach(x=>{if(x.parentElement===box)box.appendChild(x)});
- codeGrade.onchange=()=>{const g=Number(codeGrade.value);const source=$("paSubject");const subjectMap={1:["فارسی","نگارش","ریاضی","علوم","قرآن","هنر"],2:["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],3:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],4:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],5:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],6:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","کار و فناوری","هنر","تربیت بدنی"]};codeSubject.innerHTML=(subjectMap[g]||[...source.options].map(o=>o.value)).map(v=>'<option>'+esc(v)+'</option>').join("")};
- const copyCodeMeta=()=>{ $("paGrade").value=codeGrade.value;$("paGrade").dispatchEvent(new Event("change"));$("paType").value=codeType.value;$("paSubject").value=codeSubject.value;$("paTitle").value=$("planCodeTitle").value.trim();$("paYear").value=$("planCodeYear").value.trim();$("paDate").value=$("planCodeDate").value.trim();};
- $("loadPlanJson").onclick=()=>{try{const raw=JSON.parse($("planJsonCode").value);const p=Array.isArray(raw)?raw[0]:raw;if(!p||typeof p.content!=="string"||!p.content.trim())throw Error("کد باید شامل متن content باشد.");copyCodeMeta();if(!$("paTitle").value)$("paTitle").value=p.title||"طرح درس";$("paContent").value=p.content;$("planJsonMsg").textContent="کد و مشخصات انتخاب‌شده وارد فرم شدند؛ برای انتشار، دکمه انتشار طرح درس را بزن.";$("planManualArea").hidden=false;$("planCodeArea").hidden=true;tabs.querySelector('[data-plan-tab="planManualArea"]').click();}catch(e){$("planJsonMsg").textContent="کد نامعتبر است: "+e.message}};
- $("planManualFile").onchange=async e=>{const file=e.target.files[0];if(!file)return;const msg=$("planManualFileMsg");try{let content="",title="";if(/\.txt$/i.test(file.name)){content=await file.text();title=file.name.replace(/\.txt$/i,"")}else{let p=JSON.parse(await file.text());if(Array.isArray(p))p=p[0];content=typeof p.content==="string"?p.content:JSON.stringify(p,null,2);title=p.title||file.name.replace(/\.json$/i,"")}if(!content.trim())throw Error("فایل خالی است.");if(!$("paTitle").value.trim())$("paTitle").value=title;$("paContent").value=content;msg.textContent="فایل در فرم قرار گرفت؛ مشخصات انتخاب‌شده را بررسی و انتشار را بزن."}catch(err){msg.textContent="خطا در خواندن فایل: "+err.message}};
- tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{manual.hidden=b.dataset.planTab!=="planManualArea";code.hidden=b.dataset.planTab!=="planCodeArea";tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b))});
+ tabs.innerHTML="<button type='button' data-plan-tab='planManualArea'>✍️ ورود دستی</button><button type='button' data-plan-tab='planCodeArea'>⚡ با کد آماده</button><button type='button' data-plan-tab='planFileArea'>📎 بارگذاری فایل</button>";
+ const rest=[...box.children].filter(x=>!originalFields.some(id=>{const el=$(id);return el&&(x===el||x.contains(el))})&&![ "H3","P"].includes(x.tagName));
+ box.append(tabs,manual,code,file);
+ rest.forEach(x=>{if(x.parentElement===box)box.appendChild(x)});
+
+ const subjectMap={1:["فارسی","نگارش","ریاضی","علوم","قرآن","هنر"],2:["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],3:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],4:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],5:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],6:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","کار و فناوری","هنر","تربیت بدنی"]};
+ function bindGrade(meta){meta.grade.onchange=()=>{const g=Number(meta.grade.value),old=meta.subject.value;meta.subject.innerHTML=(subjectMap[g]||[...$("paSubject").options].map(o=>o.value)).map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");if([...meta.subject.options].some(o=>o.value===old))meta.subject.value=old}}
+ [cm,fm].forEach(bindGrade);
+ function transfer(meta,content,titleFromFile){
+  $("paGrade").value=meta.grade.value;$("paGrade").dispatchEvent(new Event("change",{bubbles:true}));
+  $("paType").value=meta.type.value;$("paSubject").value=meta.subject.value;
+  $("paTitle").value=meta.title.value.trim()||titleFromFile||"طرح درس";
+  $("paYear").value=meta.year.value.trim();$("paDate").value=meta.date.value.trim();
+  $("paContent").value=content;
+  manual.hidden=false;code.hidden=true;file.hidden=true;
+  tabs.querySelector('[data-plan-tab="planManualArea"]').click();
+  $("paMsg").textContent="مشخصات و محتوا آماده شد؛ بررسی کن و دکمه «انتشار طرح درس» را بزن.";
+  manual.scrollIntoView({behavior:"smooth",block:"nearest"});
+ }
+ $("loadPlanJson").onclick=()=>{try{let p=JSON.parse($("planJsonCode").value.trim());if(Array.isArray(p))p=p[0];if(!p||typeof p.content!=="string"||!p.content.trim())throw Error("کد باید شامل متن content باشد.");transfer(cm,p.content,p.title||"")}catch(e){$("planJsonMsg").textContent="کد نامعتبر است: "+e.message}};
+ $("loadPlanFile").onclick=async()=>{const f=$("planEntryFile").files[0];if(!f){$("planFileMsg").textContent="ابتدا فایل را انتخاب کن.";return}try{let content,title=f.name.replace(/\.(txt|json)$/i,"");if(/\.txt$/i.test(f.name))content=await f.text();else{let p=JSON.parse(await f.text());if(Array.isArray(p))p=p[0];if(!p||typeof p.content!=="string"||!p.content.trim())throw Error("فایل JSON باید شامل متن content باشد.");content=p.content;title=p.title||title}if(!content.trim())throw Error("فایل خالی است.");transfer(fm,content,title)}catch(e){$("planFileMsg").textContent="خطا در فایل: "+e.message}};
+ tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{[manual,code,file].forEach(x=>x.hidden=x.id!==b.dataset.planTab);tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b))});
  tabs.querySelector('[data-plan-tab="planManualArea"]').click();
 }
 
