@@ -31,20 +31,12 @@ function setup(){
  }
  function loadJson(category,area){
   try{
-   let data=JSON.parse(area.querySelector("textarea").value.trim());
-   if(Array.isArray(data))data=data[0];
-   if(!data||typeof data!=="object"||!data.title||!data.content)throw new Error("عنوان و متن در کد الزامی است.");
-   const grade=$("postGrade");if(grade&&data.grade)grade.value=String(data.grade);
-   if($("postType"))$("postType").value=category;
-   if($("postSubject"))$("postSubject").value=data.subject||"";
-   if($("postTitle"))$("postTitle").value=data.title;
-   if($("postContent"))$("postContent").value=data.content;
-   if($("postDate"))$("postDate").value=data.due_date||data.plan_date||data.date||"";
-   if(typeof window.togglePostDate==="function")window.togglePostDate();
-   const msg=area.querySelector(".json-msg");msg.textContent="✅ کد بارگذاری شد. پایه و فرم تکمیل شدند؛ برای انتشار، دکمه آبی «ارسال و انتشار» را بزن.";
-   editor.querySelector("#postMsg")?.replaceChildren(document.createTextNode("کد آماده در فرم قرار گرفت؛ برای انتشار دکمه ارسال را بزن."));
-   ensurePublishButton();
-   editor.scrollIntoView({behavior:"smooth",block:"nearest"});
+   if(!$("postGrade")?.value||!$("postTitle")?.value.trim())throw new Error("ابتدا پایه و عنوان را در فرم بالای همین صفحه انتخاب کن.");
+   let data=JSON.parse(area.querySelector("textarea").value.trim());if(Array.isArray(data))data=data[0];
+   if(!data||typeof data.content!=="string"||!data.content.trim())throw new Error("کد باید شامل متن content باشد.");
+   if(type)type.value=category;$("postContent").value=data.content;
+   area.querySelector(".json-msg").textContent="متن کد در فرم قرار گرفت؛ مشخصات را بررسی و دکمه انتشار را بزن.";
+   ensurePublishButton();$("postContent").scrollIntoView({behavior:"smooth",block:"center"});
   }catch(e){area.querySelector(".json-msg").textContent="کد نامعتبر است: "+e.message}
  }
  function makeJsonArea(category){
@@ -55,9 +47,6 @@ function setup(){
  function showCategory(category,mode="manual"){
   const target=categories[category];if(!target)return;
   Object.values(categories).forEach(p=>p.hidden=p!==target);
-  const manual=target.querySelector(".post-manual-box"),json=target.querySelector(".post-json-box"),file=target.querySelector(".post-file-box");
-  if(manual)manual.hidden=mode!=="manual";if(json)json.hidden=mode!=="code";if(file)file.hidden=mode!=="file";
-  target.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
   if(type&&type.value!==category){type.value=category;type.dispatchEvent(new Event("change",{bubbles:true}))}
   target.appendChild(editor);ensurePublishButton();
   const date=$("postDateWrap");if(date)date.style.display=category==="homework"?"block":"none";
@@ -66,9 +55,14 @@ function setup(){
   if($("postTitle"))$("postTitle").placeholder="عنوان "+labels[category];
   if($("postContent"))$("postContent").placeholder="متن "+labels[category]+" را بنویس...";
   if($("postSubject"))$("postSubject").placeholder=category==="lesson"?"نام کتاب / درس":"موضوع (اختیاری)";
+  target.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+  const json=target.querySelector(".post-json-box:not(.post-file-box)"),file=target.querySelector(".post-file-box");
+  if(json)json.hidden=false;if(file)file.hidden=false;
   dashboard.querySelectorAll(".teacher-nav button").forEach(b=>b.classList.toggle("active",b.dataset.id==="td-"+category));
   const panels=[pResults,pExams,pPlans,...Object.values(categories)];panels.forEach(p=>p.hidden=p!==target);
+  const focus=mode==="code"?json:mode==="file"?file:editor;focus?.scrollIntoView({behavior:"smooth",block:"nearest"});
  }
+
  Object.entries(categories).forEach(([category,target])=>{
   const tabs=document.createElement("div");tabs.className="teacher-subnav";
   tabs.innerHTML='<button type="button" data-mode="manual">✍️ ورود دستی</button><button type="button" data-mode="code">⚡ با کد آماده</button><button type="button" data-mode="file">📎 بارگذاری فایل</button>';
