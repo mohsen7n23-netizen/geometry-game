@@ -14,11 +14,12 @@ function setupPlans(){
  const box=$("planAdmin");if(!box||$("planEntryTabs"))return;
  const save=$("paSave");if(!save)return;
  const manual=document.createElement("div");manual.id="planManualArea";manual.className="enhance-box";
- const fields=["paGrade","paType","paSubject","paTitle","paYear","paDate","paContent","paSave","paCancel","paMsg"];
+ const fields=["paGrade","paType","paSubject","paTitle","paYear","paDate","paContent"];
  fields.forEach(id=>{const el=$(id);if(el)manual.appendChild(el.closest("label")||el)});
  const fileTools=document.createElement("div");fileTools.className="enhance-box";
  fileTools.innerHTML='<h4>📎 بارگذاری فایل در فرم ورود دستی</h4><p class="enhance-muted">ابتدا پایه، نوع طرح درس و کتاب را انتخاب کن؛ سپس فایل TXT یا JSON را انتخاب کن تا متن آن در فرم قرار بگیرد.</p><input id="planManualFile" type="file" accept=".txt,.json,text/plain,application/json"><p id="planManualFileMsg" aria-live="polite"></p>';
  manual.appendChild(fileTools);
+ ["paSave","paCancel","paMsg"].forEach(id=>{const el=$(id);if(el)manual.appendChild(el)});
  const code=document.createElement("div");code.id="planCodeArea";code.className="enhance-box";code.hidden=true;
  const codeGrade=$("paGrade").cloneNode(true);codeGrade.id="planCodeGrade";
  const codeType=$("paType").cloneNode(true);codeType.id="planCodeType";
