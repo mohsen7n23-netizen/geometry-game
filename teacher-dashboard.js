@@ -86,15 +86,33 @@ function setup(){
  buttons.forEach(b=>b.onclick=()=>show(b.dataset.id));
  show("td-results");
  const builder=$("manualExamBuilder");
- if(builder&&!$("examTabs")){
-  const code=document.createElement("div"),manual=document.createElement("div"),file=document.createElement("div");code.id="examCodeArea";manual.id="examManualArea";file.id="examFileArea";
-  [...exam.children].forEach(x=>{if(x!==builder)code.appendChild(x)});manual.appendChild(builder);
-  file.innerHTML='<h4>📎 بارگذاری فایل آزمون</h4><p>فایل JSON یا TXT آزمون را انتخاب کن؛ محتوای آن در کادر کد قرار می‌گیرد.</p><input type="file" accept=".json,.txt,application/json,text/plain"><p class="file-msg" aria-live="polite"></p>';
-  file.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{$("exCode").value=await f.text();$("exMsg").textContent="فایل بارگذاری شد؛ عنوان و تاریخ را بررسی و انتشار آزمون را بزن."}catch(err){file.querySelector(".file-msg").textContent="خواندن فایل ناموفق بود."}};
-  const tabs=document.createElement("div");tabs.id="examTabs";tabs.className="teacher-subnav";tabs.innerHTML='<button type="button" data-tab="examManualArea">✍️ ورود دستی</button><button type="button" data-tab="examCodeArea">⚡ با کد آماده</button><button type="button" data-tab="examFileArea">📎 بارگذاری فایل</button>';
-  const examMeta=document.createElement("div");examMeta.className="post-manual-box";examMeta.innerHTML="<h4>ابتدا مشخصات آزمون را انتخاب کن</h4>";["exGrade","exTitle","exDate"].forEach(id=>{const el=$(id);if(el)examMeta.appendChild(el.closest("label")||el)});exam.insertBefore(examMeta,tabs);exam.append(tabs,manual,code,file);
-  tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{manual.hidden=false;code.hidden=false;file.hidden=false;tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));(b.dataset.tab==="examManualArea"?manual:b.dataset.tab==="examCodeArea"?code:file).scrollIntoView({behavior:"smooth",block:"nearest"})});
-  tabs.querySelector('[data-tab="examManualArea"]').click();
+ if(builder&&!exam.dataset.examLayoutReady){
+  exam.dataset.examLayoutReady="1";
+  const meta=document.createElement("section");meta.className="post-manual-box exam-meta";meta.innerHTML="<h4>۱) مشخصات آزمون</h4>";
+  const manual=document.createElement("section");manual.id="examManualArea";manual.className="post-manual-box";
+  const code=document.createElement("section");code.id="examCodeArea";code.className="post-json-box";
+  const file=document.createElement("section");file.id="examFileArea";file.className="post-json-box";
+  const tabs=document.createElement("div");tabs.id="examTabs";tabs.className="teacher-subnav";
+  tabs.innerHTML='<button type="button" data-tab="examManualArea">✍️ ساخت دستی</button><button type="button" data-tab="examCodeArea">⚡ کد آماده</button><button type="button" data-tab="examFileArea">📎 بارگذاری فایل</button>';
+  const title=$("exTitle"),grade=$("exGrade"),date=$("exDate"),raw=$("exCode"),save=$("exSave"),cancel=$("exCancel"),msg=$("exMsg"),list=$("exList"),reports=$("exReports");
+  const wrapField=(label,el)=>{const w=document.createElement("label");w.style.display="block";w.style.margin="10px 0";const t=document.createElement("span");t.textContent=label;t.style.display="block";t.style.fontWeight="bold";w.append(t,el);return w};
+  meta.append(wrapField("پایه تحصیلی",grade),wrapField("عنوان آزمون",title),wrapField("تاریخ آزمون (تقویم شمسی)",date));
+  manual.appendChild(builder);
+  code.innerHTML='<h4>۲) ساخت آزمون با کد آماده</h4><p>کد JSON آزمون را در کادر زیر قرار بده؛ کد باید شامل آرایه questions و پاسخ درست هر سؤال باشد.</p>';
+  if(raw){raw.style.width="100%";raw.style.boxSizing="border-box";code.appendChild(raw)}
+  file.innerHTML='<h4>۳) بارگذاری فایل آزمون</h4><p>فایل JSON آزمون را انتخاب کن؛ پس از بارگذاری، کد در بخش «کد آماده» قرار می‌گیرد.</p><input type="file" accept=".json,application/json"><p class="file-msg" aria-live="polite"></p>';
+  file.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(!grade.value||!title.value.trim()||!date.value)throw Error("ابتدا پایه، عنوان و تاریخ آزمون را مشخص کن.");const parsed=JSON.parse(await f.text());if(!Array.isArray(parsed.questions)||!parsed.questions.length)throw Error("فایل باید شامل آرایه questions باشد.");raw.value=JSON.stringify(parsed,null,2);file.querySelector(".file-msg").textContent="فایل آماده شد؛ برای انتشار، دکمه انتشار آزمون را بزن."}catch(err){file.querySelector(".file-msg").textContent="خطا: "+err.message}};
+  const actions=document.createElement("div");actions.className="post-manual-box";
+  if(save){save.type="button";save.textContent="🚀 انتشار آزمون";actions.appendChild(save)}
+  if(cancel)actions.appendChild(cancel);
+  if(msg){msg.setAttribute("aria-live","polite");actions.appendChild(msg)}
+  if(list)actions.appendChild(list);if(reports)actions.appendChild(reports);
+  const heading=exam.querySelector("h3"),intro=heading?.nextElementSibling;
+  exam.replaceChildren();if(heading)exam.appendChild(heading);if(intro&&intro.tagName==="P")exam.appendChild(intro);
+  exam.append(meta,tabs,manual,code,file,actions);
+  const activate=id=>{[manual,code,file].forEach(x=>x.hidden=x.id!==id);tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.tab===id))};
+  tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>activate(b.dataset.tab));
+  activate("examManualArea");
  }
 }
 const observer=new MutationObserver(()=>setup());observer.observe(document.documentElement,{childList:true,subtree:true});
