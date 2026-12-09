@@ -151,7 +151,7 @@ function openSection(which){
  const box=$("portalContent");box.classList.remove("hidden");
  const g=selectedGrade,gn=gradeName(g);
  if(which==="parentContact"){
-  box.innerHTML='<h2>💬 ارتباط والدین با آموزگار | پایه '+gn+'</h2><p class="tipbox">پیام یا نکته مهم خود را بنویسید. پیام شما مستقیماً به پنل آموزگار ارسال می‌شود.</p><div class="parent-message-form"><label>نام والدین یا سرپرست</label><input id="pmParent" maxlength="80" placeholder="نام و نام خانوادگی"><label>نام دانش‌آموز</label><input id="pmStudent" maxlength="80" placeholder="نام دانش‌آموز"><label>موضوع پیام</label><input id="pmSubject" maxlength="120" placeholder="موضوع کوتاه پیام"><label>پیام و نکات مهم</label><textarea id="pmMessage" maxlength="3000" rows="6" placeholder="پیام خود را اینجا بنویسید..."></textarea><button type="button" onclick="sendParentMessage()">📨 ارسال پیام به آموزگار</button><p id="pmStatus" role="status"></p></div>';
+  box.innerHTML='<h2>💬 ارتباط والدین با آموزگار | پایه '+gn+'</h2><p class="tipbox">پیام یا نکته مهم خود را بنویسید. پیام شما مستقیماً به پنل آموزگار ارسال می‌شود.</p><div class="parent-message-form"><label>نام والدین یا سرپرست</label><input id="pmParent" maxlength="80" placeholder="نام و نام خانوادگی"><label>شماره تماس والدین</label><input id="pmPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="مثلاً 09123456789"><label>نام دانش‌آموز</label><input id="pmStudent" maxlength="80" placeholder="نام دانش‌آموز"><label>موضوع پیام</label><input id="pmSubject" maxlength="120" placeholder="موضوع کوتاه پیام"><label>پیام و نکات مهم</label><textarea id="pmMessage" maxlength="3000" rows="6" placeholder="پیام خود را اینجا بنویسید..."></textarea><button type="button" onclick="sendParentMessage()">📨 ارسال پیام به آموزگار</button><p id="pmStatus" role="status"></p></div>';
   return;
  }
  if(which==="education"){
@@ -336,23 +336,25 @@ function cancelPostEdit(clear=true){
 }
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function sendParentMessage(){
- const status=$("pmStatus"),parent=$("pmParent").value.trim(),student=$("pmStudent").value.trim(),subject=$("pmSubject").value.trim(),message=$("pmMessage").value.trim();
- if(!parent||!student||!subject||!message){status.textContent="لطفاً همه کادرها را کامل کنید.";return}
+ const status=$("pmStatus"),parent=$("pmParent").value.trim(),phone=$("pmPhone").value.trim(),student=$("pmStudent").value.trim(),subject=$("pmSubject").value.trim(),message=$("pmMessage").value.trim();
+ const phoneDigits=phone.replace(/[\s()-]/g,"");
+  if(!parent||!phone||!student||!subject||!message){status.textContent="لطفاً همه کادرها از جمله شماره تماس را کامل کنید.";return}
+  if(!/^\+?[0-9۰-۹]{7,15}$/.test(phoneDigits)){status.textContent="شماره تماس معتبر وارد کنید.";return}
  if(!db){status.textContent="ارتباط با سامانه برقرار نیست.";return}
  status.textContent="در حال ارسال پیام...";
- const {error}=await db.from("parent_messages").insert({grade:selectedGrade,parent_name:parent,student_name:student,subject,message});
+ const {error}=await db.from("parent_messages").insert({grade:selectedGrade,parent_name:parent,parent_phone:phone,student_name:student,subject,message});
  if(error){status.textContent=error.code==="42P01"||error.code==="PGRST205"?"جدول پیام‌های والدین هنوز ساخته نشده است؛ آموزگار باید دستور راه‌اندازی را در پایگاه داده اجرا کند.":"ارسال پیام انجام نشد؛ تنظیمات دسترسی جدول را بررسی کنید.";return}
  status.textContent="پیام شما با موفقیت برای آموزگار ارسال شد.";
- $("pmParent").value="";$("pmStudent").value="";$("pmSubject").value="";$("pmMessage").value="";
+ $("pmParent").value="";$("pmPhone").value="";$("pmStudent").value="";$("pmSubject").value="";$("pmMessage").value="";
 }
 async function loadParentMessages(){
  const target=$("parentMessagesList");if(!target)return;
  if(!db){target.textContent="اتصال پایگاه داده برقرار نیست.";return}
  target.textContent="در حال دریافت پیام‌ها...";
- const {data,error}=await db.from("parent_messages").select("id,grade,parent_name,student_name,subject,message,created_at,is_read").order("created_at",{ascending:false}).limit(200);
+ const {data,error}=await db.from("parent_messages").select("id,grade,parent_name,parent_phone,student_name,subject,message,created_at,is_read").order("created_at",{ascending:false}).limit(200);
  if(error){target.textContent="دریافت پیام‌ها ناموفق بود؛ مطمئن شوید جدول و دسترسی‌های آن راه‌اندازی شده‌اند.";return}
  if(!data.length){target.textContent="هنوز پیامی از والدین ثبت نشده است.";return}
- target.innerHTML=data.map(m=>'<article class="card" style="margin:10px 0"><b>پایه '+gradeName(Number(m.grade))+' | '+escapeHtml(m.subject)+'</b><p>👤 والد: '+escapeHtml(m.parent_name)+' | دانش‌آموز: '+escapeHtml(m.student_name)+'</p><p style="white-space:pre-wrap">'+escapeHtml(m.message)+'</p><small>'+new Date(m.created_at).toLocaleString("fa-IR")+'</small><p>'+(m.is_read?'✅ خوانده‌شده':'🟠 خوانده‌نشده')+'</p><button type="button" onclick="markParentMessageRead(\''+m.id+'\')">علامت‌گذاری به‌عنوان خوانده‌شده</button></article>').join("");
+ target.innerHTML=data.map(m=>'<article class="card" style="margin:10px 0"><b>پایه '+gradeName(Number(m.grade))+' | '+escapeHtml(m.subject)+'</b><p>👤 والد: '+escapeHtml(m.parent_name)+' | دانش‌آموز: '+escapeHtml(m.student_name)+'</p><p>📞 شماره تماس: <a href="tel:'+escapeHtml(m.parent_phone||"")+'">'+escapeHtml(m.parent_phone||"ثبت نشده")+'</a></p><p style="white-space:pre-wrap">'+escapeHtml(m.message)+'</p><small>'+new Date(m.created_at).toLocaleString("fa-IR")+'</small><p>'+(m.is_read?'✅ خوانده‌شده':'🟠 خوانده‌نشده')+'</p><button type="button" onclick="markParentMessageRead(\''+m.id+'\')">علامت‌گذاری به‌عنوان خوانده‌شده</button></article>').join("");
 }
 async function markParentMessageRead(id){
  const {error}=await db.from("parent_messages").update({is_read:true}).eq("id",id);
