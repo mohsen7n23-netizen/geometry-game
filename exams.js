@@ -11,7 +11,37 @@ function setup(){
 }
 if(!window.__examPublishClickBound){window.__examPublishClickBound=true;document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("#exSave");if(!b)return;e.preventDefault();e.stopImmediatePropagation();save()},true)}
 function parse(raw){const o=JSON.parse(raw);if(!Array.isArray(o.questions)||!o.questions.length)throw Error("آرایه questions پیدا نشد");const all=o.questions.map((q,i)=>{const text=String(q.question||q.text||"").trim(),opts=q.options,ans=Number(q.answer);if(!text||!Array.isArray(opts)||opts.length<2||opts.length>6||!Number.isInteger(ans)||ans<0||ans>=opts.length)throw Error("ساختار سؤال "+(i+1)+" نادرست است");return {question:text,options:opts.map(String),answer:ans}});return {questions:all.map(q=>({question:q.question,options:q.options})),key:all.map(q=>q.answer)}}
-async function save(){const msg=el("exMsg");try{msg.textContent="در حال بررسی و انتشار آزمون...";if(typeof db==="undefined"||!db){msg.textContent="اتصال پایگاه داده برقرار نیست؛ صفحه را تازه‌سازی و دوباره وارد پنل آموزگار شو.";return}const title=el("exTitle")?.value.trim(),date=el("exDate")?.value,time=el("exTime")?.value,duration=Number(el("exDuration")?.value),raw=el("exCode")?.value.trim();if(!title||!date||!time||!duration||!raw){msg.textContent="عنوان، تاریخ، ساعت شروع، مدت آزمون و کد را کامل کن.";return}let p;try{p=parse(raw)}catch(e){msg.textContent="کد JSON معتبر نیست: "+e.message;return}const row={grade:Number(el("exGrade").value),title,exam_date:date,exam_time:time,duration_minutes:duration,is_active:el("exActive").value==="true",questions:p.questions};let r;if(edit){r=await db.from("school_exams").update(row).eq("id",edit);if(!r.error)r=await db.from("school_exam_keys").upsert({exam_id:edit,answer_key:p.key},{onConflict:"exam_id"})}else{r=await db.from("school_exams").insert(row).select("id").single();if(!r.error){const examId=r.data?.id;if(!examId)throw Error("شناسه آزمون پس از ذخیره دریافت نشد.");r=await db.from("school_exam_keys").insert({exam_id:examId,answer_key:p.key})}}if(r?.error){msg.textContent="انتشار انجام نشد: "+r.error.message;return}msg.textContent="آزمون با موفقیت منتشر شد.";reset();await loadAdmin()}catch(e){console.error("Exam publish failed:",e);msg.textContent="خطا هنگام انتشار: "+(e?.message||String(e))}}
+async function save(){
+ let msg=el("exMsg");
+ const say=s=>{msg=el("exMsg")||msg;if(msg)msg.textContent=s};
+ try{
+  say("در حال بررسی و انتشار آزمون...");
+  if(typeof db==="undefined"||!db){say("اتصال پایگاه داده برقرار نیست؛ صفحه را تازه‌سازی و دوباره وارد پنل آموزگار شو.");return}
+  const ids=["exGrade","exTitle","exDate","exTime","exDuration","exActive","exCode"];
+  const fields={};
+  for(const id of ids){fields[id]=el(id);if(!fields[id])throw Error("فیلد «"+id+"» در فرم پیدا نشد. صفحه را تازه‌سازی کن؛ اگر ادامه داشت، از همین پیام عکس بفرست.")}
+  const grade=fields.exGrade.value;
+  const title=fields.exTitle.value.trim();
+  const date=fields.exDate.value;
+  const time=fields.exTime.value;
+  const duration=Number(fields.exDuration.value);
+  const active=fields.exActive.value==="true";
+  const raw=fields.exCode.value.trim();
+  if(!title||!date||!time||!duration||!raw){say("عنوان، تاریخ، ساعت شروع، مدت آزمون و کد را کامل کن.");return}
+  let p;try{p=parse(raw)}catch(e){say("کد JSON معتبر نیست: "+e.message);return}
+  const row={grade:Number(grade),title,exam_date:date,exam_time:time,duration_minutes:duration,is_active:active,questions:p.questions};
+  let r;
+  if(edit){
+   r=await db.from("school_exams").update(row).eq("id",edit);
+   if(!r.error)r=await db.from("school_exam_keys").upsert({exam_id:edit,answer_key:p.key},{onConflict:"exam_id"});
+  }else{
+   r=await db.from("school_exams").insert(row).select("id").single();
+   if(!r.error){const examId=r.data?.id;if(!examId)throw Error("شناسه آزمون پس از ذخیره دریافت نشد.");r=await db.from("school_exam_keys").insert({exam_id:examId,answer_key:p.key})}
+  }
+  if(r?.error){say("انتشار انجام نشد: "+r.error.message);return}
+  say("آزمون با موفقیت منتشر شد.");reset();await loadAdmin();
+ }catch(e){console.error("Exam publish failed:",e);say("خطا هنگام انتشار: "+(e?.message||String(e)))}
+}
 function reset(){edit=null;if(el("exTitle"))el("exTitle").value="";if(el("exDate")){el("exDate").value="";el("exDate").dispatchEvent(new Event("change"));}if(el("exTime"))el("exTime").value="08:00";if(el("exDuration"))el("exDuration").value="30";if(el("exActive"))el("exActive").value="true";if(el("exCode"))el("exCode").value="";if(el("exSave"))el("exSave").textContent="انتشار آزمون";if(el("exCancel"))el("exCancel").style.display="none"}
 async function loadAdmin(){if(!db||!el("exList"))return;const r=await db.from("school_exams").select("id,grade,title,exam_date,exam_time,duration_minutes,is_active,questions").order("exam_date",{ascending:false});if(r.error){el("exList").textContent="SQL آزمون را در Supabase اجرا کن.";return}cache=r.data||[];el("exList").innerHTML="<h4>آزمون‌های منتشرشده</h4>"+(cache.length?cache.map(x=>'<article class="excard"><b>پایه '+(x.grade===2?"دوم":"ششم")+' | '+esc(x.title)+'</b><p>'+new Date(x.exam_date+"T12:00:00").toLocaleDateString("fa-IR")+' · ساعت '+(x.exam_time||'08:00')+' · مدت '+(x.duration_minutes||30)+' دقیقه · '+x.questions.length+' سؤال · وضعیت: '+(x.is_active===false?"غیرفعال":"فعال")+'</p><button onclick="toggleOnlineExam('+x.id+')">تغییر وضعیت</button> <button onclick="editOnlineExam('+x.id+')">ویرایش</button> <button onclick="deleteOnlineExam('+x.id+')">حذف</button> <button onclick="showExamReports('+x.id+')">کارنامه‌ها</button></article>').join(""):"هنوز آزمونی ثبت نشده است.")}
 window.editOnlineExam=async id=>{const x=cache.find(z=>z.id===id),r=await db.from("school_exam_keys").select("answer_key").eq("exam_id",id).single();if(r.error){el("exMsg").textContent="دریافت پاسخ‌نامه ناموفق بود.";return}edit=id;el("exGrade").value=x.grade;el("exTitle").value=x.title;el("exDate").value=x.exam_date;el("exDate").dispatchEvent(new Event("change"));el("exTime").value=x.exam_time||"08:00";el("exDuration").value=String(x.duration_minutes||30);el("exActive").value=x.is_active===false?"false":"true";el("exCode").value=JSON.stringify({version:1,questions:x.questions.map((q,i)=>({question:q.question,options:q.options,answer:r.data.answer_key[i]}))},null,2);el("exSave").textContent="ذخیره ویرایش";el("exCancel").style.display="inline-block"};
