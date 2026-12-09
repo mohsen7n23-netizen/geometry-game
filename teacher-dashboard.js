@@ -48,7 +48,7 @@ function setup(){
   const target=categories[category];if(!target)return;
   Object.values(categories).forEach(p=>p.hidden=p!==target);
   if(type&&type.value!==category){type.value=category;type.dispatchEvent(new Event("change",{bubbles:true}))}
-  target.appendChild(editor);ensurePublishButton();
+  target.insertBefore(editor,target.querySelector(".teacher-subnav")||target.firstChild);ensurePublishButton();
   const date=$("postDateWrap");if(date)date.style.display=category==="homework"?"block":"none";
   const hint=$("lessonEntryHint");if(hint)hint.style.display=category==="lesson"?"block":"none";
   if($("postDate"))$("postDate").required=category==="homework";
