@@ -336,16 +336,28 @@ function cancelPostEdit(clear=true){
 }
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function sendParentMessage(){
- const status=$("pmStatus"),parent=$("pmParent").value.trim(),phone=$("pmPhone").value.trim(),student=$("pmStudent").value.trim(),subject=$("pmSubject").value.trim(),message=$("pmMessage").value.trim();
- const phoneDigits=phone.replace(/[\s()-]/g,"");
+ const status=$("pmStatus");
+ if(!status){alert("بخش پیام والدین درست بارگذاری نشده است؛ صفحه را تازه‌سازی کنید.");return}
+ status.textContent="در حال بررسی اطلاعات...";
+ try{
+  const parent=$("pmParent")?.value.trim()||"",phone=$("pmPhone")?.value.trim()||"",student=$("pmStudent")?.value.trim()||"",subject=$("pmSubject")?.value.trim()||"",message=$("pmMessage")?.value.trim()||"";
+  const phoneDigits=phone.replace(/[\s()-]/g,"");
   if(!parent||!phone||!student||!subject||!message){status.textContent="لطفاً همه کادرها از جمله شماره تماس را کامل کنید.";return}
   if(!/^\+?[0-9۰-۹]{7,15}$/.test(phoneDigits)){status.textContent="شماره تماس معتبر وارد کنید.";return}
- if(!db){status.textContent="ارتباط با سامانه برقرار نیست.";return}
- status.textContent="در حال ارسال پیام...";
- const {error}=await db.from("parent_messages").insert({grade:selectedGrade,parent_name:parent,parent_phone:phone,student_name:student,subject,message});
- if(error){status.textContent=error.code==="42P01"||error.code==="PGRST205"?"جدول پیام‌های والدین هنوز ساخته نشده است؛ آموزگار باید دستور راه‌اندازی را در پایگاه داده اجرا کند.":"ارسال پیام انجام نشد؛ تنظیمات دسترسی جدول را بررسی کنید.";return}
- status.textContent="پیام شما با موفقیت برای آموزگار ارسال شد.";
- $("pmParent").value="";$("pmPhone").value="";$("pmStudent").value="";$("pmSubject").value="";$("pmMessage").value="";
+  if(!db){status.textContent="اتصال پایگاه داده برقرار نیست؛ تنظیمات سامانه را بررسی کنید.";return}
+  status.textContent="در حال ارسال پیام...";
+  const {error}=await db.from("parent_messages").insert({grade:Number(selectedGrade)||2,parent_name:parent,parent_phone:phone,student_name:student,subject,message});
+  if(error){
+   console.error("Parent message insert failed:",error);
+   status.textContent="ارسال ناموفق بود: "+(error.message||error.details||error.code||"خطای نامشخص")+"؛ کد: "+(error.code||"بدون کد");
+   return;
+  }
+  status.textContent="✅ پیام شما با موفقیت برای آموزگار ارسال شد.";
+  ["pmParent","pmPhone","pmStudent","pmSubject","pmMessage"].forEach(id=>{const el=$(id);if(el)el.value=""});
+ }catch(e){
+  console.error("Parent message error:",e);
+  status.textContent="خطا هنگام ارسال پیام: "+(e?.message||String(e));
+ }
 }
 async function loadParentMessages(){
  const target=$("parentMessagesList");if(!target)return;
