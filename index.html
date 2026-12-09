@@ -111,6 +111,7 @@ const gradeGames={
 let gameItems=[],gameIndex=0,gamePoints=0;
 function renderGradeGame(box,g){
  box.innerHTML='<h2>🎮 بازی آموزشی پایه '+gradeName(g)+'</h2><p>به سه پرسش پاسخ بده و امتیازت را ببین.</p><div id="gradeGameArea" class="card"><button onclick="startGradeGame()">شروع بازی</button></div>';
+ if(g===2)box.innerHTML+='<div class="card"><h3>⭐ بازی ویژه پایه دوم: اشکال هندسی</h3><p>آموزش تصویری شکل‌ها و آزمون ۱۰ سؤالی با کارنامه.</p><button onclick="show(\'home\')">ورود به بازی اشکال هندسی</button></div>';
 }
 function startGradeGame(){gameItems=gradeGames[selectedGrade];gameIndex=0;gamePoints=0;showGradeQuestion()}
 function showGradeQuestion(){
