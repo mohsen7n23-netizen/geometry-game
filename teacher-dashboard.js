@@ -49,7 +49,7 @@ function setup(){
   Object.values(categories).forEach(p=>p.hidden=p!==target);
   if(type&&type.value!==category){type.value=category;type.dispatchEvent(new Event("change",{bubbles:true}))}
   target.insertBefore(editor,target.querySelector(".teacher-subnav")||target.firstChild);ensurePublishButton();
-  const date=$("postDateWrap");if(date)date.style.display=category==="homework"?"block":"none";
+  const date=$("postDateWrap");if(date){date.style.display=(category==="homework"||category==="notice")?"block":"none";date.firstChild.textContent=category==="notice"?"📅 تاریخ انتشار اطلاعیه: ":"📅 تاریخ انجام تکلیف: ";}
   const hint=$("lessonEntryHint");if(hint)hint.style.display=category==="lesson"?"block":"none";
   if($("postDate"))$("postDate").required=category==="homework";
   if($("postTitle"))$("postTitle").placeholder="عنوان "+labels[category];
@@ -95,7 +95,7 @@ function setup(){
   tabs.innerHTML='<button type="button" data-tab="examManualArea">✍️ ساخت دستی</button><button type="button" data-tab="examCodeArea">⚡ کد آماده</button><button type="button" data-tab="examFileArea">📎 بارگذاری فایل</button>';
   const title=$("exTitle"),grade=$("exGrade"),date=$("exDate"),raw=$("exCode"),save=$("exSave"),cancel=$("exCancel"),msg=$("exMsg"),list=$("exList"),reports=$("exReports");
   const wrapField=(label,el)=>{const w=document.createElement("label");w.style.display="block";w.style.margin="10px 0";const t=document.createElement("span");t.textContent=label;t.style.display="block";t.style.fontWeight="bold";w.append(t,el);return w};
-  meta.append(wrapField("پایه تحصیلی",grade),wrapField("عنوان آزمون",title),wrapField("تاریخ آزمون (تقویم شمسی)",date));
+  meta.append(wrapField("پایه تحصیلی",grade),wrapField("عنوان آزمون",title));const examDateField=wrapField("تاریخ آزمون (تقویم شمسی)",date);if(date?.dataset.jalaliReady){const jalaliVisible=date.nextElementSibling,jalaliPopup=jalaliVisible?.nextElementSibling;if(jalaliVisible&&!jalaliVisible.classList.contains("jalali-pop"))examDateField.appendChild(jalaliVisible);if(jalaliPopup?.classList.contains("jalali-pop"))examDateField.appendChild(jalaliPopup);}meta.appendChild(examDateField);
   manual.appendChild(builder);
   code.innerHTML='<h4>۲) ساخت آزمون با کد آماده</h4><p>کد JSON آزمون را در کادر زیر قرار بده؛ کد باید شامل آرایه questions و پاسخ درست هر سؤال باشد.</p>';
   if(raw){raw.style.width="100%";raw.style.boxSizing="border-box";code.appendChild(raw)}
