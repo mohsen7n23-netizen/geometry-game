@@ -72,27 +72,14 @@ function setup(){
   target.append(tabs,json,file);
   tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>showCategory(category,b.dataset.mode));
  });
- const examHomeworkTabs=document.createElement("div");examHomeworkTabs.className="teacher-subnav exam-homework-tabs";
- examHomeworkTabs.innerHTML='<button type="button" data-view="exam">📝 ساخت آزمون</button><button type="button" data-view="homework">✏️ تکلیف روزانه</button>';
- pExams.insertBefore(examHomeworkTabs,exam);
- pExams.appendChild(categories.homework);categories.homework.hidden=true;
- examHomeworkTabs.querySelector('[data-view="exam"]').onclick=()=>show("td-exams");
- examHomeworkTabs.querySelector('[data-view="homework"]').onclick=()=>show("td-homework");
- const panels=[pResults,pExams,pPlans,...Object.entries(categories).filter(([k])=>k!=="homework").map(([,p])=>p)];
- dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education);root.insertBefore(dashboard,root.firstChild);
+ const panels=[pResults,pExams,pPlans,...Object.values(categories)];
+ dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education,categories.homework);root.insertBefore(dashboard,root.firstChild);
  const buttons=[...dashboard.querySelectorAll(".teacher-nav [data-id]")];
  function show(id){
-  const shared=id==="td-exams"||id==="td-homework";
-  const target=shared?pExams:panels.find(p=>p.id===id);panels.forEach(p=>p.hidden=p!==target);
+  const target=panels.find(p=>p.id===id);panels.forEach(p=>p.hidden=p!==target);
   buttons.forEach(b=>b.classList.toggle("active",b.dataset.id===id));
-  if(shared){
-   const homework=id==="td-homework";exam.hidden=homework;categories.homework.hidden=!homework;
-   examHomeworkTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.view===(homework?"homework":"exam")));
-   if(homework)showCategory("homework","manual");
-   else {if(type&&type.value==="homework"){type.value="notice";type.dispatchEvent(new Event("change",{bubbles:true}))}}
-  }
   if(id==="td-plans")$("paRefresh")?.click();
-  const category=id==="td-notices"?"notice":id==="td-schedule"?"schedule":id==="td-education"?"lesson":null;
+  const category=id==="td-notices"?"notice":id==="td-schedule"?"schedule":id==="td-education"?"lesson":id==="td-homework"?"homework":null;
   if(category)showCategory(category,"manual");
  }
  buttons.forEach(b=>b.onclick=()=>show(b.dataset.id));
