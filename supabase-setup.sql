@@ -10,6 +10,15 @@ create table if not exists public.geometry_results (
 alter table public.geometry_results enable row level security;
 grant insert on public.geometry_results to anon, authenticated;
 grant select on public.geometry_results to authenticated;
+grant update, delete on public.geometry_results to authenticated;
+drop policy if exists "teacher can edit geometry results" on public.geometry_results;
+create policy "teacher can edit geometry results" on public.geometry_results
+for update to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'teacher')
+with check ((auth.jwt() -> 'app_metadata' ->> 'role') = 'teacher');
+drop policy if exists "teacher can delete geometry results" on public.geometry_results;
+create policy "teacher can delete geometry results" on public.geometry_results
+for delete to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'teacher');
+alter table public.geometry_results add column if not exists exam_title text not null default 'بازی اشکال هندسی';
 drop policy if exists "students can submit results" on public.geometry_results;
 create policy "students can submit results" on public.geometry_results
 for insert to anon, authenticated with check (
