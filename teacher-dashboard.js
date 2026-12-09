@@ -55,8 +55,8 @@ function setup(){
  function showCategory(category,mode="manual"){
   const target=categories[category];if(!target)return;
   Object.values(categories).forEach(p=>p.hidden=p!==target);
-  const manual=target.querySelector(".post-manual-box"),json=target.querySelector(".post-json-box");
-  if(manual)manual.hidden=mode!=="manual";if(json)json.hidden=mode!=="code";
+  const manual=target.querySelector(".post-manual-box"),json=target.querySelector(".post-json-box"),file=target.querySelector(".post-file-box");
+  if(manual)manual.hidden=mode!=="manual";if(json)json.hidden=mode!=="code";if(file)file.hidden=mode!=="file";
   target.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
   if(type&&type.value!==category){type.value=category;type.dispatchEvent(new Event("change",{bubbles:true}))}
   target.appendChild(editor);ensurePublishButton();
@@ -71,8 +71,11 @@ function setup(){
  }
  Object.entries(categories).forEach(([category,target])=>{
   const tabs=document.createElement("div");tabs.className="teacher-subnav";
-  tabs.innerHTML='<button type="button" data-mode="manual">✍️ ورود دستی</button><button type="button" data-mode="code">⚡ با کد آماده</button>';
-  const json=makeJsonArea(category);target.append(tabs,json);
+  tabs.innerHTML='<button type="button" data-mode="manual">✍️ ورود دستی</button><button type="button" data-mode="code">⚡ با کد آماده</button><button type="button" data-mode="file">📎 بارگذاری فایل</button>';
+  const json=makeJsonArea(category),file=document.createElement("div");file.className="post-file-box post-json-box";file.hidden=true;
+  file.innerHTML='<h4>📎 بارگذاری فایل '+labels[category]+'</h4><p>فایل JSON یا TXT مربوط به همین بخش را انتخاب کن.</p><input type="file" accept=".json,.txt,application/json,text/plain"><p class="file-msg" aria-live="polite"></p>';
+  file.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const raw=await f.text();let p;if(f.name.toLowerCase().endsWith(".txt"))p={title:f.name.replace(/\\.txt$/i,""),content:raw};else{p=JSON.parse(raw);if(Array.isArray(p))p=p[0]}if(!p||!p.title||!p.content)throw Error("فایل باید عنوان و متن داشته باشد.");if($("postGrade")&&p.grade)$("postGrade").value=String(p.grade);if(type)$("postType").value=category;if($("postSubject"))$("postSubject").value=p.subject||"";$("postTitle").value=p.title;$("postContent").value=p.content;if($("postDate"))$("postDate").value=p.due_date||p.plan_date||p.date||"";if(typeof window.togglePostDate==="function")window.togglePostDate();file.querySelector(".file-msg").textContent="فایل بارگذاری شد؛ فرم را بررسی و ارسال کن.";ensurePublishButton()}catch(err){file.querySelector(".file-msg").textContent="خطا: "+err.message}};
+  target.append(tabs,json,file);
   tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>showCategory(category,b.dataset.mode));
  });
  const panels=[pResults,pExams,pPlans,...Object.values(categories)];
@@ -90,11 +93,13 @@ function setup(){
  show("td-results");
  const builder=$("manualExamBuilder");
  if(builder&&!$("examTabs")){
-  const code=document.createElement("div"),manual=document.createElement("div");code.id="examCodeArea";manual.id="examManualArea";
+  const code=document.createElement("div"),manual=document.createElement("div"),file=document.createElement("div");code.id="examCodeArea";manual.id="examManualArea";file.id="examFileArea";
   [...exam.children].forEach(x=>{if(x!==builder)code.appendChild(x)});manual.appendChild(builder);
-  const tabs=document.createElement("div");tabs.id="examTabs";tabs.className="teacher-subnav";tabs.innerHTML='<button type="button" data-tab="examManualArea">✍️ ساخت دستی</button><button type="button" data-tab="examCodeArea">⚡ با کد آماده</button>';
-  exam.append(tabs,manual,code);
-  tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{manual.hidden=b.dataset.tab!=="examManualArea";code.hidden=b.dataset.tab!=="examCodeArea";tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b))});
+  file.innerHTML='<h4>📎 بارگذاری فایل آزمون</h4><p>فایل JSON یا TXT آزمون را انتخاب کن؛ محتوای آن در کادر کد قرار می‌گیرد.</p><input type="file" accept=".json,.txt,application/json,text/plain"><p class="file-msg" aria-live="polite"></p>';
+  file.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{$("exCode").value=await f.text();$("exMsg").textContent="فایل بارگذاری شد؛ عنوان و تاریخ را بررسی و انتشار آزمون را بزن."}catch(err){file.querySelector(".file-msg").textContent="خواندن فایل ناموفق بود."}};
+  const tabs=document.createElement("div");tabs.id="examTabs";tabs.className="teacher-subnav";tabs.innerHTML='<button type="button" data-tab="examManualArea">✍️ ورود دستی</button><button type="button" data-tab="examCodeArea">⚡ با کد آماده</button><button type="button" data-tab="examFileArea">📎 بارگذاری فایل</button>';
+  exam.append(tabs,manual,code,file);
+  tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{manual.hidden=b.dataset.tab!=="examManualArea";code.hidden=b.dataset.tab!=="examCodeArea";file.hidden=b.dataset.tab!=="examFileArea";tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b))});
   tabs.querySelector('[data-tab="examManualArea"]').click();
  }
 }
