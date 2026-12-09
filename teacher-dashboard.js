@@ -18,7 +18,7 @@ function setup(){
  const parentMessagesSection=[...root.querySelectorAll("section")].find(x=>x.querySelector("#parentMessagesList"));
  if(parentMessagesSection)pParentMessages.appendChild(parentMessagesSection);
  const h=[...root.children].find(x=>x.matches("h3")&&x.textContent.includes("کارنامه دانش‌آموزان"));
- if(h){pResults.appendChild(h);const next=h.nextElementSibling;if(next&&next.tagName==="BUTTON")pResults.appendChild(next);pResults.appendChild(results)}
+ if(h){const examBox=document.createElement("div");examBox.id="examResultsBox";examBox.innerHTML='<h4>📝 کارنامه آزمون‌ها</h4>';pResults.appendChild(examBox);examBox.appendChild(h);const next=h.nextElementSibling;if(next&&next.tagName==="BUTTON")examBox.appendChild(next);examBox.appendChild(results);const gameBox=document.createElement("div");gameBox.id="gameResultsBox";gameBox.hidden=true;gameBox.innerHTML='<h4>🎮 کارنامه بازی‌ها</h4><div id="gradeGameResultsTable">برای دریافت کارنامه بازی‌ها، پنل را تازه‌سازی کنید.</div>';pResults.appendChild(gameBox);const sub=document.createElement("div");sub.className="teacher-subnav";sub.innerHTML='<button type="button" class="active" data-report="exam">📝 کارنامه آزمون‌ها</button><button type="button" data-report="game">🎮 کارنامه بازی‌ها</button>';pResults.insertBefore(sub,examBox);sub.querySelectorAll("button").forEach(b=>b.onclick=()=>{const isGame=b.dataset.report==="game";examBox.hidden=isGame;gameBox.hidden=!isGame;sub.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));if(isGame)window.loadGradeGameResults?.()})}
  pExams.appendChild(exam);pPlans.appendChild(plans);
  const editor=document.createElement("div");editor.id="teacherPostEditor";editor.className="post-manual-box";
  let n=manage;while(n){const next=n.nextElementSibling;if(n!==exam&&n!==plans)editor.appendChild(n);n=next}
@@ -75,7 +75,7 @@ function setup(){
   target.append(tabs,json,file);
   tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>showCategory(category,b.dataset.mode));
  });
- const panels=[pResults,pExams,pPlans,...Object.values(categories)];
+ const panels=[pResults,pExams,pPlans,...Object.values(categories),pParentMessages];
  dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education,categories.homework,pParentMessages);root.insertBefore(dashboard,root.firstChild);
  const buttons=[...dashboard.querySelectorAll(".teacher-nav [data-id]")];
  function show(id){
