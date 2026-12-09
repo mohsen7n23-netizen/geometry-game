@@ -28,10 +28,9 @@ table th{background:#eaf2ff}
 <div class="portalGrid">
 <button onclick="openSection('education')"><span class="menu-icon">📚</span>آموزش‌ها</button>
 <button onclick="openSection('homework')"><span class="menu-icon">📝</span>تکالیف روزانه</button>
-<button onclick="openSection('exams')"><span class="menu-icon">📝</span>آزمون‌ها</button>
 <button onclick="openSection('schedule')"><span class="menu-icon">🗓️</span>برنامه کلاسی</button>
-<button onclick="openSection('notices')"><span class="menu-icon">📣</span>اطلاعیه‌های مهم</button>
-<button onclick="openSection('games')"><span class="menu-icon">🎮</span>بازی‌های جذاب</button>
+<button onclick="openSection('games')"><span class="menu-icon">🎮</span>بازی‌های آموزشی</button>
+<button onclick="openSection('notices')"><span class="menu-icon">📣</span>اطلاعیه‌ها</button>
 <button onclick="showTeacher()"><span class="menu-icon">👩‍🏫</span>ورود آموزگار</button>
 </div></div>
 <div id="portalContent" class="hidden"></div>
@@ -94,12 +93,8 @@ function openSection(which){
  loadPosts("lesson",box);return;
  }
  if(which==="games"){renderGradeGame(box,g);return}
- if(which==="exams"){
- box.innerHTML='<h2>📝 آزمون‌ها | پایه '+gn+'</h2><p>آزمون‌های این پایه در این بخش نمایش داده می‌شوند.</p><div id="postList">در حال دریافت آزمون‌ها...</div>';
- loadPosts("exam",box);return;
- }
  const type={homework:"homework",schedule:"schedule",notices:"notice"}[which];
- const title={homework:"📝 تکالیف روزانه",schedule:"📅 برنامه کلاسی",notices:"📢 اطلاعیه‌های مهم"}[which];
+ const title={homework:"📝 تکالیف روزانه",schedule:"📅 برنامه کلاسی",notices:"📢 اطلاعیه‌های مدرسه"}[which];
  box.innerHTML='<h2>'+title+' | پایه '+gn+'</h2><p>مواردی که آموزگار برای این پایه منتشر کرده است در این قسمت نمایش داده می‌شود.</p><div id="postList">در حال دریافت اطلاعات...</div>';
  loadPosts(type,box);
 }
