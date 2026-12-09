@@ -17,4 +17,4 @@ for insert to anon, authenticated with check (
 );
 drop policy if exists "teacher can read results" on public.geometry_results;
 create policy "teacher can read results" on public.geometry_results
-for select to authenticated using (true);
+for select to authenticated using ((auth.jwt() -> 'app_metadata' ->> 'role') = 'teacher');
