@@ -12,7 +12,7 @@ function setup(){
  built=true;
  const dashboard=document.createElement("div");
  dashboard.innerHTML='<h3>🗂️ میزکار آموزگار</h3><p class="muted">هر بخش را جداگانه انتخاب کن؛ برای آموزش، تکلیف و اطلاعیه امکان ورود دستی یا بارگذاری کد آماده وجود دارد.</p><div class="teacher-nav"><button data-id="td-results"><span>🏆</span>کارنامه‌ها</button><button data-id="td-exams"><span>📝</span>ساخت آزمون</button><button data-id="td-plans"><span>📚</span>طرح درس‌ها</button><button data-id="td-notices"><span>📣</span>انتشار اطلاعیه</button><button data-id="td-homework"><span>✏️</span>تکلیف روزانه</button><button data-id="td-schedule"><span>🗓️</span>برنامه کلاسی</button><button data-id="td-education"><span>🎓</span>آموزش‌ها</button></div>';
- const pResults=panel("td-results","🏆 کارنامه دانش‌آموزان"),pExams=panel("td-exams","📝 مدیریت آزمون‌ها"),pPlans=panel("td-plans","📚 مدیریت طرح درس‌ها");
+ const pResults=panel("td-results","🏆 کارنامه دانش‌آموزان"),pExams=panel("td-exams","📝 صفحه ویژه آزمون و تکالیف روزانه"),pPlans=panel("td-plans","📚 مدیریت طرح درس‌ها");
  const categories={notices:panel("td-notices","📣 انتشار اطلاعیه"),homework:panel("td-homework","✏️ تکلیف روزانه"),schedule:panel("td-schedule","🗓️ برنامه کلاسی"),education:panel("td-education","🎓 آموزش‌ها")};
  const h=[...root.children].find(x=>x.matches("h3")&&x.textContent.includes("کارنامه دانش‌آموزان"));
  if(h){pResults.appendChild(h);const next=h.nextElementSibling;if(next&&next.tagName==="BUTTON")pResults.appendChild(next);pResults.appendChild(results)}
@@ -59,7 +59,7 @@ function setup(){
   const json=target.querySelector(".post-json-box:not(.post-file-box)"),file=target.querySelector(".post-file-box");
   if(json)json.hidden=false;if(file)file.hidden=false;
   dashboard.querySelectorAll(".teacher-nav button").forEach(b=>b.classList.toggle("active",b.dataset.id==="td-"+category));
-  const panels=[pResults,pExams,pPlans,...Object.values(categories)];panels.forEach(p=>p.hidden=p!==target);
+  const panels=[pResults,pExams,pPlans,...Object.entries(categories).filter(([k])=>k!=="homework").map(([,p])=>p)];const activePanel=category==="homework"?pExams:target;panels.forEach(p=>p.hidden=p!==activePanel);if(category==="homework"){exam.hidden=true;target.hidden=false}else if(category!=="homework"&&pExams.contains(exam)){exam.hidden=false;categories.homework.hidden=true;}
   const focus=mode==="code"?json:mode==="file"?file:editor;focus?.scrollIntoView({behavior:"smooth",block:"nearest"});
  }
 
@@ -72,15 +72,27 @@ function setup(){
   target.append(tabs,json,file);
   tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>showCategory(category,b.dataset.mode));
  });
- const panels=[pResults,pExams,pPlans,...Object.values(categories)];
- dashboard.append(pResults,pExams,pPlans,...Object.values(categories));root.insertBefore(dashboard,root.firstChild);
+ const examHomeworkTabs=document.createElement("div");examHomeworkTabs.className="teacher-subnav exam-homework-tabs";
+ examHomeworkTabs.innerHTML='<button type="button" data-view="exam">📝 ساخت آزمون</button><button type="button" data-view="homework">✏️ تکلیف روزانه</button>';
+ pExams.insertBefore(examHomeworkTabs,exam);
+ pExams.appendChild(categories.homework);categories.homework.hidden=true;
+ examHomeworkTabs.querySelector('[data-view="exam"]').onclick=()=>show("td-exams");
+ examHomeworkTabs.querySelector('[data-view="homework"]').onclick=()=>show("td-homework");
+ const panels=[pResults,pExams,pPlans,...Object.entries(categories).filter(([k])=>k!=="homework").map(([,p])=>p)];
+ dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education);root.insertBefore(dashboard,root.firstChild);
  const buttons=[...dashboard.querySelectorAll(".teacher-nav [data-id]")];
  function show(id){
-  const target=panels.find(p=>p.id===id);panels.forEach(p=>p.hidden=p!==target);
+  const shared=id==="td-exams"||id==="td-homework";
+  const target=shared?pExams:panels.find(p=>p.id===id);panels.forEach(p=>p.hidden=p!==target);
   buttons.forEach(b=>b.classList.toggle("active",b.dataset.id===id));
+  if(shared){
+   const homework=id==="td-homework";exam.hidden=homework;categories.homework.hidden=!homework;
+   examHomeworkTabs.querySelectorAll("button").forEach(b=>b.classList.toggle("active",b.dataset.view===(homework?"homework":"exam")));
+   if(homework)showCategory("homework","manual");
+   else {if(type&&type.value==="homework"){type.value="notice";type.dispatchEvent(new Event("change",{bubbles:true}))}}
+  }
   if(id==="td-plans")$("paRefresh")?.click();
-  if(id==="td-exams")$("exSave")?.closest("section")?.scrollIntoView({block:"nearest"});
-  const category=id==="td-notices"?"notice":id==="td-homework"?"homework":id==="td-schedule"?"schedule":id==="td-education"?"lesson":null;
+  const category=id==="td-notices"?"notice":id==="td-schedule"?"schedule":id==="td-education"?"lesson":null;
   if(category)showCategory(category,"manual");
  }
  buttons.forEach(b=>b.onclick=()=>show(b.dataset.id));
