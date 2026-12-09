@@ -31,7 +31,7 @@ table th{background:#eaf2ff}
 <button onclick="openSection('schedule')"><span class="menu-icon">🗓️</span>برنامه کلاسی</button>
 <button onclick="openSection('games')"><span class="menu-icon">🎮</span>بازی‌های آموزشی</button>
 <button onclick="openSection('notices')"><span class="menu-icon">📣</span>اطلاعیه‌ها</button>
-<button onclick="showTeacher()"><span class="menu-icon">👩‍🏫</span>ورود آموزگار</button>
+<button onclick="openSection(&quot;exams&quot;)"><span class="menu-icon">📝</span>آزمون‌ها</button><button onclick="showTeacher()"><span class="menu-icon">👩‍🏫</span>ورود آموزگار</button>
 </div></div>
 <div id="portalContent" class="hidden"></div>
 </section><section id="home" class="card hidden"><h2>به بازی خوش آمدی!</h2><p>نام و نام خانوادگی را بنویس و آموزش را شروع کن.</p><input id="name" placeholder="نام و نام خانوادگی"><button onclick="start()">شروع آموزش</button><hr><button onclick="showTeacher()">ورود آموزگار</button></section><section id="lesson" class="card hidden"><p id="count"></p><div class="visual" id="visual"></div><h2 id="title"></h2><p class="lessonText" id="desc"></p><div class="facts" id="facts"></div><p class="tipbox" id="tip"></p><button onclick="move(-1)">قبلی</button><button onclick="move(1)" id="next">بعدی</button></section><section id="quiz" class="card hidden"><p id="qcount"></p><h2 id="q"></h2><div id="opts"></div><p id="feedback"></p><button id="nextq" disabled onclick="advance()">سؤال بعدی</button></section><section id="result" class="card hidden"><h2>🏆 کارنامه بازی هندسه</h2><h3 id="who"></h3><h1 id="score"></h1><p id="stats"></p><button onclick="location.reload()">بازگشت</button></section><section id="teacher" class="card hidden"><h2>🔐 پنل آموزگار</h2><p>ورود فقط برای حساب آموزگار</p><input id="teacherEmail" type="email" placeholder="ایمیل آموزگار"><input id="teacherPassword" type="password" placeholder="رمز عبور"><button onclick="teacherLogin()">ورود</button><button onclick="showPortal()">بازگشت به صفحه اصلی</button><p id="teacherMsg"></p><div id="teacherData" class="hidden"><h3>کارنامه دانش‌آموزان</h3><button onclick="loadResults()">به‌روزرسانی</button><button onclick="teacherLogout()">خروج</button><div id="resultsTable"></div>
@@ -268,4 +268,4 @@ function cancelPostEdit(clear=true){
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
-</script></body></html>
+</script><script src="exams.js?v=1"></script></body></html>
