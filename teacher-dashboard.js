@@ -92,8 +92,8 @@ function setup(){
   file.innerHTML='<h4>📎 بارگذاری فایل آزمون</h4><p>فایل JSON یا TXT آزمون را انتخاب کن؛ محتوای آن در کادر کد قرار می‌گیرد.</p><input type="file" accept=".json,.txt,application/json,text/plain"><p class="file-msg" aria-live="polite"></p>';
   file.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{$("exCode").value=await f.text();$("exMsg").textContent="فایل بارگذاری شد؛ عنوان و تاریخ را بررسی و انتشار آزمون را بزن."}catch(err){file.querySelector(".file-msg").textContent="خواندن فایل ناموفق بود."}};
   const tabs=document.createElement("div");tabs.id="examTabs";tabs.className="teacher-subnav";tabs.innerHTML='<button type="button" data-tab="examManualArea">✍️ ورود دستی</button><button type="button" data-tab="examCodeArea">⚡ با کد آماده</button><button type="button" data-tab="examFileArea">📎 بارگذاری فایل</button>';
-  exam.append(tabs,manual,code,file);
-  tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{manual.hidden=b.dataset.tab!=="examManualArea";code.hidden=b.dataset.tab!=="examCodeArea";file.hidden=b.dataset.tab!=="examFileArea";tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b))});
+  const examMeta=document.createElement("div");examMeta.className="post-manual-box";examMeta.innerHTML="<h4>ابتدا مشخصات آزمون را انتخاب کن</h4>";["exGrade","exTitle","exDate"].forEach(id=>{const el=$(id);if(el)examMeta.appendChild(el.closest("label")||el)});exam.insertBefore(examMeta,tabs);exam.append(tabs,manual,code,file);
+  tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{manual.hidden=false;code.hidden=false;file.hidden=false;tabs.querySelectorAll("button").forEach(x=>x.classList.toggle("active",x===b));(b.dataset.tab==="examManualArea"?manual:b.dataset.tab==="examCodeArea"?code:file).scrollIntoView({behavior:"smooth",block:"nearest"})});
   tabs.querySelector('[data-tab="examManualArea"]').click();
  }
 }
