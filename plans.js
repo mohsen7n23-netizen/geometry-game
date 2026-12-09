@@ -17,16 +17,16 @@ function setup(){
  }
 }
 function showTypes(box){
- const g=Number(typeof selectedGrade!==\"undefined\"?selectedGrade:2);
+ const g=Number(typeof selectedGrade!== "undefined" ?selectedGrade:2);
  box.innerHTML='<div class="pl-head"><div class="pl-icon">📚</div><h2>طرح درس‌ها | پایه '+(g===6?"ششم":"دوم")+'</h2><p>نوع طرح درس را انتخاب کن.</p></div><div class="pl-grid">'+types.map(([id,icon,title])=>'<button class="pl-card" onclick="choosePlanType(\''+id+'\')"><span>'+icon+'</span><strong>'+title+'</strong><small>انتخاب و مشاهده عنوان درس‌ها</small></button>').join("")+'</div>';
 }
 window.choosePlanType=function(type){
- const box=$("portalContent"),g=Number(typeof selectedGrade!==\"undefined\"?selectedGrade:2),found=types.find(x=>x[0]===type);
+ const box=$("portalContent"),g=Number(typeof selectedGrade!== "undefined" ?selectedGrade:2),found=types.find(x=>x[0]===type);
  if(!found)return;
  box.innerHTML='<button class="backBtn" onclick="openSection(\'plans\')">↩ بازگشت</button><h2>'+found[1]+' '+found[2]+' | پایه '+(g===6?"ششم":"دوم")+'</h2><p class="pl-note">ابتدا عنوان درس را انتخاب کن.</p><div class="pl-subjects">'+subjects[g].map((s,i)=>'<button class="pl-subject" onclick="showPlanOutline(\''+type+'\',\''+esc(s)+'\')"><span>📖</span>'+s+'<small>مشاهده چارچوب طرح درس</small></button>').join("")+'</div>';
 };
 window.showPlanOutline=function(type,subject){
- const box=$("portalContent"),g=Number(typeof selectedGrade!==\"undefined\"?selectedGrade:2),t=types.find(x=>x[0]===type);
+ const box=$("portalContent"),g=Number(typeof selectedGrade!== "undefined" ?selectedGrade:2),t=types.find(x=>x[0]===type);
  const fields=type==="daily"?["موضوع و عنوان درس","اهداف رفتاری","وسایل و رسانه‌های آموزشی","ایجاد انگیزه و ارزشیابی آغازین","ارائه و مراحل تدریس","فعالیت‌های یادگیری دانش‌آموزان","جمع‌بندی و ارزشیابی پایانی","تکلیف و فعالیت تکمیلی"]:type==="monthly"?["اهداف آموزشی ماه","فهرست درس‌ها و صفحات","تقویم و زمان‌بندی هفتگی","روش‌ها و فعالیت‌های آموزشی","ابزار و منابع","ارزشیابی مستمر","جبران و پشتیبانی یادگیری"]:["اهداف کلی سالانه","بودجه‌بندی ماهانه و فصل‌ها","محتوا و سرفصل‌های اصلی","روش‌ها و راهبردهای تدریس","منابع و امکانات آموزشی","شیوه‌های ارزشیابی","برنامه جبرانی و غنی‌سازی"];
  box.innerHTML='<button class="backBtn" onclick="choosePlanType(\''+type+'\')">↩ بازگشت به عنوان درس‌ها</button><article class="pl-sheet"><div class="pl-head"><div class="pl-icon">'+t[1]+'</div><h2>'+t[2]+'</h2><p>پایه '+(g===6?"ششم":"دوم")+' | درس: '+esc(subject)+'</p></div><div class="pl-meta"><label>نام آموزگار<input id="plTeacher" placeholder="نام آموزگار"></label><label>سال تحصیلی<input id="plYear" placeholder="مثلاً ۱۴۰۵-۱۴۰۶"></label><label>تاریخ / بازه زمانی<input id="plDate" placeholder="تاریخ یا ماه موردنظر"></label></div>'+fields.map((f,i)=>'<label class="pl-field"><strong>'+ (i+1)+'. '+f+'</strong><textarea placeholder="'+f+' را بنویس..."></textarea></label>').join("")+'<button class="pl-print" onclick="window.print()">🖨️ چاپ / ذخیره PDF</button></article>';
 };
