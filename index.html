@@ -316,7 +316,7 @@ async function loadTeacherPosts(){
  if(error){area.textContent="برای فعال‌شدن این بخش، SQL جدید را اجرا کن.";return}
  teacherPostsCache=data||[];
  if(!teacherPostsCache.length){area.textContent="هنوز محتوایی منتشر نشده است.";return}
- area.innerHTML=teacherPostsCache.map(p=>'<article class="card"><b>پایه '+gradeName(p.grade)+' | '+(p.post_type==="homework"?"تکلیف روزانه":p.post_type==="lesson"?"آموزش":p.post_type==="schedule"?"برنامه کلاسی":"اطلاعیه")+'</b><h4>'+safe(p.title)+'</h4>'+(p.due_date?'<p>📅 تاریخ انجام: '+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><button onclick="editPost('+p.id+')">✏️ ویرایش</button> <button onclick="deletePost('+p.id+')">🗑️ حذف</button></article>').join("");
+ area.innerHTML=teacherPostsCache.map(p=>'<article class="card"><b>پایه '+gradeName(p.grade)+' | '+(p.post_type==="homework"?"تکلیف روزانه":p.post_type==="lesson"?"آموزش":p.post_type==="schedule"?"برنامه کلاسی":"اطلاعیه")+'</b><h4>'+safe(p.title)+'</h4>'+(p.due_date?'<p>📅 تاریخ انجام: '+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><button onclick="editPost('+p.id+')">✏️ ویرایش</button> <button onclick="deletePost('+p.id+')">🗑️ حذف</button><button type="button" onclick="deleteParentMessage(\\'"+m.id+"\\')">🗑️ حذف پیام</button></article>').join("");
 }
 function editPost(id){
  const p=teacherPostsCache.find(x=>String(x.id)===String(id));if(!p)return;
@@ -359,6 +359,12 @@ async function loadParentMessages(){
 async function markParentMessageRead(id){
  const {error}=await db.from("parent_messages").update({is_read:true}).eq("id",id);
  if(error){alert("به‌روزرسانی وضعیت پیام انجام نشد.");return}
+ loadParentMessages();
+}
+async function deleteParentMessage(id){
+ if(!confirm("این پیام والدین حذف شود؟ این کار قابل بازگشت نیست."))return;
+ const {error}=await db.from("parent_messages").delete().eq("id",id);
+ if(error){alert("حذف پیام انجام نشد؛ دسترسی حذف جدول را بررسی کنید.");return}
  loadParentMessages();
 }
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
