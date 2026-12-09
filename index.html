@@ -152,7 +152,7 @@ async function publishPost(){
   if(error){msg.textContent="انتشار انجام نشد. ستون تاریخ را در Supabase اضافه کن.";return}
   msg.textContent="✅ با موفقیت منتشر شد و در پنل همان پایه نمایش داده می‌شود.";
  }
- cancelPostEdit(false);
+ cancelPostEdit();
  loadTeacherPosts();
 }
 async function loadTeacherPosts(){
