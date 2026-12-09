@@ -271,7 +271,7 @@ function cancelPostEdit(clear=true){
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
-</script><script src="exams.js?v=7"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=59"></script><script id="jalaliCalendarPatch">
+</script><script src="exams.js?v=8"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=59"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
  const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
