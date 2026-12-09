@@ -270,4 +270,43 @@ function cancelPostEdit(clear=true){
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
-</script><script src="exams.js?v=1"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=1"></script><script src="teacher-dashboard.js?v=1"></script></body></html>
+</script><script src="exams.js?v=1"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=1"></script><script src="teacher-dashboard.js?v=1"></script><script id="jalaliCalendarPatch">
+(function(){
+ const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
+ const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
+ const partsFmt=new Intl.DateTimeFormat("en-US-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric"});
+ const digits=new Intl.NumberFormat("fa-IR"),weekdays=["ش","ی","د","س","چ","پ","ج"];
+ const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+ const fromISO=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3],12):new Date()};
+ const parts=d=>{const o={};for(const p of partsFmt.formatToParts(d))if(p.type!=="literal")o[p.type]=Number(p.value);return o};
+ const same=(a,b)=>{const x=parts(a),y=parts(b);return x.year===y.year&&x.month===y.month};
+ const start=d=>{let x=new Date(d);while(same(x,new Date(x.getFullYear(),x.getMonth(),x.getDate()-1,12)))x.setDate(x.getDate()-1);return x};
+ const end=d=>{let x=start(d);while(same(x,new Date(x.getFullYear(),x.getMonth(),x.getDate()+1,12)))x.setDate(x.getDate()+1);return x};
+ const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+ const jalali=d=>{const p=parts(d);return [digits.format(p.year),digits.format(p.month),digits.format(p.day)].join("/")};
+ function attach(input){
+  if(input.dataset.jalaliReady)return;input.dataset.jalaliReady="1";
+  const native=input.type==="date";let visible=input;
+  if(native){visible=document.createElement("input");visible.type="text";visible.readOnly=true;visible.placeholder="انتخاب تاریخ شمسی";visible.className=input.className;visible.style.cssText=input.style.cssText;visible.style.width="min(95%,420px)";input.type="text";input.style.display="none";input.insertAdjacentElement("afterend",visible)}
+  else {visible.readOnly=true;visible.placeholder=visible.placeholder||"انتخاب تاریخ شمسی"}
+  let selected=native?fromISO(input.value):new Date();
+  if(native&&input.value)visible.value=fmt.format(selected);
+  if(!native&&/^\d{4}-\d\d-\d\d$/.test(input.value))selected=fromISO(input.value);
+  const pop=document.createElement("div");pop.className="jalali-pop";pop.hidden=true;
+  pop.innerHTML='<div class="jalali-head"><button type="button" data-m="-1">ماه قبل</button><b></b><button type="button" data-m="1">ماه بعد</button></div><div class="jalali-week"></div><div class="jalali-days"></div><div class="jalali-foot"><button type="button" data-today="1">امروز</button><button type="button" data-close="1">بستن</button></div>';
+  visible.insertAdjacentElement("afterend",pop);let view=new Date(selected);
+  function draw(){const first=start(view),p=parts(first);pop.querySelector(".jalali-head b").textContent=monthFmt.format(first)+" "+digits.format(p.year);pop.querySelector(".jalali-week").innerHTML=weekdays.map(x=>"<span>"+x+"</span>").join("");const offset=(first.getDay()+1)%7;let html="";for(let i=0;i<42;i++){const d=add(first,i-offset),inMonth=same(d,first),sel=iso(d)===iso(selected),today=iso(d)===iso(new Date());html+='<button type="button" class="jalali-day '+(!inMonth?'outside ':'')+(sel?'selected ':'')+(today?'today':'')+'" data-date="'+iso(d)+'">'+digits.format(parts(d).day)+'</button>'}pop.querySelector(".jalali-days").innerHTML=html}
+  function open(){view=new Date(selected);draw();pop.hidden=false}
+  function sync(){if(native){visible.value=input.value?fmt.format(fromISO(input.value)):""}}
+  if(native)input.addEventListener("change",sync);
+  visible.addEventListener("click",e=>{e.stopPropagation();pop.hidden?open():pop.hidden=true});
+  pop.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.m){const first=start(view);view=b.dataset.m==="1"?add(end(view),1):add(first,-1);draw();return}if(b.dataset.today){selected=new Date();apply();return}if(b.dataset.close){pop.hidden=true;return}if(b.dataset.date){selected=fromISO(b.dataset.date);apply()}});
+  function apply(){if(native){input.value=iso(selected);input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));visible.value=fmt.format(selected)}else{input.value=jalali(selected);input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}))}pop.hidden=true}
+  document.addEventListener("click",e=>{if(!pop.contains(e.target)&&e.target!==visible)pop.hidden=true});
+ }
+ const css=document.createElement("style");css.textContent='.jalali-pop{position:relative;z-index:99999;background:#fff;border:1px solid #b9cce4;border-radius:14px;padding:10px;box-shadow:0 12px 30px #183b602b;width:280px;max-width:90vw;margin:4px 0;color:#243247}.jalali-pop[hidden]{display:none}.jalali-head,.jalali-foot{display:flex;align-items:center;justify-content:space-between;gap:4px}.jalali-head button,.jalali-foot button{padding:5px 8px;min-height:34px;font-size:14px}.jalali-week,.jalali-days{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}.jalali-week{font-weight:bold;color:#54708f;margin:10px 0 5px}.jalali-day{padding:7px 0!important;min-height:36px!important;margin:0!important;background:#f1f6fc!important;color:#263b55!important;font-size:15px!important}.jalali-day.outside{opacity:.35}.jalali-day.selected{background:#236bb2!important;color:white!important}.jalali-day.today{outline:2px solid #31a58a}.jalali-foot{margin-top:8px}.jalali-pop button{border-radius:8px}';document.head.appendChild(css);
+ function scan(root){if(root===document)root.querySelectorAll('input[type="date"],#paDate').forEach(attach);else{if(root.matches&&root.matches('input[type="date"],#paDate'))attach(root);root.querySelectorAll&&root.querySelectorAll('input[type="date"],#paDate').forEach(attach)}}
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(document));else scan(document);
+ new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true});
+})();
+</script></body></html>
