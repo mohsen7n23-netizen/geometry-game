@@ -36,10 +36,10 @@ table th{background:#eaf2ff}
 <div id="portalContent" class="hidden"></div>
 </section><section id="home" class="card hidden"><h2>به بازی خوش آمدی!</h2><p>نام و نام خانوادگی را بنویس و آموزش را شروع کن.</p><input id="name" placeholder="نام و نام خانوادگی"><button onclick="start()">شروع آموزش</button><hr><button onclick="showTeacher()">ورود آموزگار</button></section><section id="lesson" class="card hidden"><p id="count"></p><div class="visual" id="visual"></div><h2 id="title"></h2><p class="lessonText" id="desc"></p><div class="facts" id="facts"></div><p class="tipbox" id="tip"></p><button onclick="move(-1)">قبلی</button><button onclick="move(1)" id="next">بعدی</button></section><section id="quiz" class="card hidden"><p id="qcount"></p><h2 id="q"></h2><div id="opts"></div><p id="feedback"></p><button id="nextq" disabled onclick="advance()">سؤال بعدی</button></section><section id="result" class="card hidden"><h2>🏆 کارنامه بازی هندسه</h2><h3 id="who"></h3><h1 id="score"></h1><p id="stats"></p><button onclick="location.reload()">بازگشت</button></section><section id="teacher" class="card hidden"><h2>🔐 پنل آموزگار</h2><p>ورود فقط برای حساب آموزگار</p><input id="teacherEmail" type="email" placeholder="ایمیل آموزگار"><input id="teacherPassword" type="password" placeholder="رمز عبور"><button onclick="teacherLogin()">ورود</button><button onclick="showPortal()">بازگشت به صفحه اصلی</button><p id="teacherMsg"></p><div id="teacherData" class="hidden"><h3>کارنامه دانش‌آموزان</h3><button onclick="loadResults()">به‌روزرسانی</button><button onclick="teacherLogout()">خروج</button><div id="resultsTable"></div>
 <hr><h3>📚 مدیریت محتوای مدرسه</h3>
-<p>آموزش، تکلیف، برنامه کلاسی و اطلاعیه را برای پایه موردنظر منتشر کن.</p>
+<p>برای هر پایه، آموزش کتاب‌ها را درس‌به‌درس ثبت کن؛ همچنین تکلیف، برنامه کلاسی و اطلاعیه منتشر کن.</p>
 <select id="postGrade" style="font:inherit;padding:10px"><option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option><option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6">پایه ششم</option></select>
 <select id="postType" onchange="togglePostDate()" style="font:inherit;padding:10px"><option value="homework">تکلیف روزانه</option><option value="lesson">آموزش</option><option value="schedule">برنامه کلاسی</option><option value="notice">اطلاعیه</option></select>
-<label id="postDateWrap" style="display:block">📅 تاریخ انجام تکلیف: <input id="postDate" type="date" style="font:inherit;padding:10px"></label>
+<label id="postDateWrap" style="display:block">📅 تاریخ انجام تکلیف: <input id="postDate" type="date" style="font:inherit;padding:10px"></label><p id="lessonEntryHint" class="tipbox" style="display:none">📚 برای آموزش: نام کتاب را در کادر موضوع، عنوان درس را در کادر عنوان و متن کامل آموزش را در کادر بزرگ وارد کن. برای افزودن درس بعدی، همین فرم را دوباره پر و منتشر کن.</p>
 <input id="postSubject" placeholder="نام درس یا موضوع (اختیاری)">
 <input id="postTitle" placeholder="عنوان">
 <textarea id="postContent" placeholder="متن آموزش یا تکلیف را بنویس..." style="width:95%;min-height:130px;padding:12px;font:inherit;border:1px solid #ccd;border-radius:9px"></textarea>
@@ -89,11 +89,8 @@ function openSection(which){
  const box=$("portalContent");box.classList.remove("hidden");
  const g=selectedGrade,gn=gradeName(g);
  if(which==="education"){
- if(g===2){renderGrade2Persian(box);loadPosts("lesson",box);return;}
- let html='<h2>📚 آموزش‌های پایه '+gn+'</h2><p>آموزش‌های پایه '+gn+' را انتخاب کن و تمرین کن.</p><div class="portalGrid">';
- baseLessons[g].forEach((x,i)=>html+='<button onclick="showLessonCard('+i+')">'+safe(x[0])+'</button>');
- html+='</div><div id="lessonCard" class="card"><p>برای دیدن آموزش، یکی از درس‌ها را انتخاب کن.</p></div>';
- box.innerHTML=html;loadPosts("lesson",box);return;
+ box.innerHTML='<h2>📚 آموزش‌های پایه '+gn+'</h2><p class="tipbox">آموزش کتاب‌ها و درس‌هایی که آموزگار برای این پایه ثبت کرده است، در این بخش قرار می‌گیرد.</p><div id="postList">در حال دریافت آموزش‌ها...</div>';
+ loadPosts("lesson",box);return;
  }
  if(which==="games"){renderGradeGame(box,g);return}
  const type={homework:"homework",schedule:"schedule",notices:"notice"}[which];
@@ -163,7 +160,11 @@ async function loadPosts(type,box){
  let query=db.from("school_posts").select("id,grade,post_type,subject,title,content,created_at,due_date").eq("grade",selectedGrade).eq("post_type",type);
  const {data,error}=await (type==="homework"?query.order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false}):query.order("created_at",{ascending:false}));
  if(error){target.textContent="دریافت اطلاعات انجام نشد. آموزگار باید جدول‌های سامانه را راه‌اندازی کند.";return}
- if(!data.length){target.textContent="هنوز موردی برای این پایه ثبت نشده است.";return}
+ if(!data.length){target.textContent=type==="lesson"?"هنوز آموزشی برای این پایه ثبت نشده است. آموزگار می‌تواند از پنل خود کتاب و درس‌ها را اضافه کند.":"هنوز موردی برای این پایه ثبت نشده است.";return}
+ if(type==="lesson"){
+  target.innerHTML=data.map(p=>'<article class="card lesson-post"><div class="tipbox">📘 '+(p.subject?'کتاب: '+safe(p.subject):'آموزش پایه '+gradeName(p.grade))+'</div><h3>'+safe(p.title)+'</h3><details><summary>مشاهده آموزش این درس</summary><div class="lessonText" style="white-space:pre-wrap;margin-top:12px">'+safe(p.content)+'</div></details><small class="muted">'+new Date(p.created_at).toLocaleDateString("fa-IR")+'</small></article>').join("");
+  return;
+ }
  target.innerHTML=data.map(p=>'<article class="card"><h3>'+safe(p.title)+'</h3>'+(p.subject?'<b>'+safe(p.subject)+'</b>':'')+(p.due_date?'<p>📅 تاریخ تکلیف: <b>'+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</b></p>':'')+'<p style="white-space:pre-wrap">'+safe(p.content)+'</p><small class="muted">'+new Date(p.created_at).toLocaleDateString("fa-IR")+'</small></article>').join("");
 }
 const gradeGames={
@@ -199,7 +200,14 @@ function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":
 
 let editingPostId=null;
 let teacherPostsCache=[];
-function togglePostDate(){const isHomework=$("postType").value==="homework";$("postDateWrap").style.display=isHomework?"block":"none";$("postDate").required=isHomework}
+function togglePostDate(){
+ const type=$("postType").value,isHomework=type==="homework",isLesson=type==="lesson";
+ $("postDateWrap").style.display=isHomework?"block":"none";$("postDate").required=isHomework;
+ $("lessonEntryHint").style.display=isLesson?"block":"none";
+ $("postSubject").placeholder=isLesson?"نام کتاب (مثلاً فارسی، ریاضی، علوم)":"نام درس یا موضوع (اختیاری)";
+ $("postTitle").placeholder=isLesson?"عنوان درس (مثلاً درس ۱: نام درس)":"عنوان";
+ $("postContent").placeholder=isLesson?"متن کامل آموزش همین درس را اینجا وارد کن...":"متن آموزش یا تکلیف را بنویس...";
+}
 togglePostDate();
 async function publishPost(){
  const msg=$("postMsg");if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
