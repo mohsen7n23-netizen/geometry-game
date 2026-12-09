@@ -117,6 +117,7 @@ function setup(){
   activate("examManualArea");
  }
 }
+window.setupTeacherDashboard=setup;
 const observer=new MutationObserver(()=>setup());observer.observe(document.documentElement,{childList:true,subtree:true});
 setInterval(setup,800);
 })();
