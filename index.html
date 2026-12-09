@@ -11,7 +11,22 @@ input{font-size:19px;min-height:50px;box-sizing:border-box}
 table th,table td{border:1px solid #d7e1ef;padding:9px;font-size:16px}
 table th{background:#eaf2ff}
 @media(max-width:520px){main{margin:10px auto;padding:8px}.card{padding:16px}.lessonText{font-size:19px}}
-</style><header><h1>🎨 ماجراجویی در دنیای اشکال هندسی</h1><p>مدرسه انقلاب پیری‌دن | کلاس دوم | Teacher Aramesh</p></header><main><section id="home" class="card"><h2>به بازی خوش آمدی!</h2><p>نام و نام خانوادگی را بنویس و آموزش را شروع کن.</p><input id="name" placeholder="نام و نام خانوادگی"><button onclick="start()">شروع آموزش</button><hr><button onclick="showTeacher()">ورود آموزگار</button></section><section id="lesson" class="card hidden"><p id="count"></p><div class="visual" id="visual"></div><h2 id="title"></h2><p class="lessonText" id="desc"></p><div class="facts" id="facts"></div><p class="tipbox" id="tip"></p><button onclick="move(-1)">قبلی</button><button onclick="move(1)" id="next">بعدی</button></section><section id="quiz" class="card hidden"><p id="qcount"></p><h2 id="q"></h2><div id="opts"></div><p id="feedback"></p><button id="nextq" disabled onclick="advance()">سؤال بعدی</button></section><section id="result" class="card hidden"><h2>🏆 کارنامه بازی هندسه</h2><h3 id="who"></h3><h1 id="score"></h1><p id="stats"></p><button onclick="location.reload()">بازگشت</button></section><section id="teacher" class="card hidden"><h2>🔐 پنل آموزگار</h2><p>ورود فقط برای حساب آموزگار</p><input id="teacherEmail" type="email" placeholder="ایمیل آموزگار"><input id="teacherPassword" type="password" placeholder="رمز عبور"><button onclick="teacherLogin()">ورود</button><button onclick="show('home')">بازگشت</button><p id="teacherMsg"></p><div id="teacherData" class="hidden"><h3>کارنامه دانش‌آموزان</h3><button onclick="loadResults()">به‌روزرسانی</button><button onclick="teacherLogout()">خروج</button><div id="resultsTable"></div></div></section></main><script src="app-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
+.portalGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.portalGrid button{min-height:78px;font-size:20px}.backBtn{background:#64748b}\n</style><header><h1>🏫 مدرسه هوشمند انقلاب پیری‌دن</h1><p>آموزش | تکالیف | برنامه | بازی | Teacher Aramesh</p></header><main><section id="portal" class="card">
+<h2>🏫 مدرسه هوشمند انقلاب پیری‌دن</h2><p>به سامانه آموزشی Teacher Aramesh خوش آمدید.</p>
+<h3>ابتدا پایه تحصیلی‌ات را انتخاب کن:</h3>
+<div class="facts"><button onclick="chooseGrade(2)">پایه دوم</button><button onclick="chooseGrade(6)">پایه ششم</button></div>
+<div id="portalMenu" class="hidden">
+<h2 id="gradeTitle"></h2>
+<div class="portalGrid">
+<button onclick="openSection('education')">📚 آموزش‌ها</button>
+<button onclick="openSection('homework')">📝 تکالیف روزانه</button>
+<button onclick="openSection('schedule')">📅 برنامه کلاسی</button>
+<button onclick="openSection('games')">🎮 بازی‌های آموزشی</button>
+<button onclick="openSection('notices')">📢 اطلاعیه‌ها</button>
+<button onclick="showTeacher()">🔐 ورود آموزگار</button>
+</div></div>
+<div id="portalContent" class="hidden"></div>
+</section><section id="home" class="card hidden"><h2>به بازی خوش آمدی!</h2><p>نام و نام خانوادگی را بنویس و آموزش را شروع کن.</p><input id="name" placeholder="نام و نام خانوادگی"><button onclick="start()">شروع آموزش</button><hr><button onclick="showTeacher()">ورود آموزگار</button></section><section id="lesson" class="card hidden"><p id="count"></p><div class="visual" id="visual"></div><h2 id="title"></h2><p class="lessonText" id="desc"></p><div class="facts" id="facts"></div><p class="tipbox" id="tip"></p><button onclick="move(-1)">قبلی</button><button onclick="move(1)" id="next">بعدی</button></section><section id="quiz" class="card hidden"><p id="qcount"></p><h2 id="q"></h2><div id="opts"></div><p id="feedback"></p><button id="nextq" disabled onclick="advance()">سؤال بعدی</button></section><section id="result" class="card hidden"><h2>🏆 کارنامه بازی هندسه</h2><h3 id="who"></h3><h1 id="score"></h1><p id="stats"></p><button onclick="location.reload()">بازگشت</button></section><section id="teacher" class="card hidden"><h2>🔐 پنل آموزگار</h2><p>ورود فقط برای حساب آموزگار</p><input id="teacherEmail" type="email" placeholder="ایمیل آموزگار"><input id="teacherPassword" type="password" placeholder="رمز عبور"><button onclick="teacherLogin()">ورود</button><button onclick="show('home')">بازگشت</button><p id="teacherMsg"></p><div id="teacherData" class="hidden"><h3>کارنامه دانش‌آموزان</h3><button onclick="loadResults()">به‌روزرسانی</button><button onclick="teacherLogout()">خروج</button><div id="resultsTable"></div></div></section></main><script src="app-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const L=[
 ["آشنایی با شکل‌ها","شکل‌های هندسی در اطراف ما هستند. بعضی ضلع صاف و گوشه دارند و بعضی مانند دایره خمیده‌اند.","به شکل پنجره، ساعت، تابلو و توپ دقت کن."],
 ["مربع","مربع ۴ ضلع صاف و ۴ گوشه دارد. هر چهار ضلع آن با هم برابرند؛ یعنی اندازه همه ضلع‌ها یکسان است.","چهار ضلع را با انگشت دنبال کن؛ همه هم‌اندازه‌اند."],
@@ -38,6 +53,26 @@ let li=0,qs=[],qi=0,correct=0,chosen=false;const $=x=>document.getElementById(x)
 '<rect x="25" y="70" width="65" height="75" fill="#9bc5ff" stroke="#245ca5" stroke-width="4"/><circle cx="160" cy="107" r="37" fill="#ffe08a" stroke="#b77a00" stroke-width="4"/><path d="M230 145 L270 65 L310 145 Z" fill="#ffaaa8" stroke="#b33c3c" stroke-width="4"/>'
 ];return '<svg viewBox="0 0 320 195" role="img" aria-label="تصویر آموزشی '+L[li][0]+'">'+shapes[li]+'</svg>'}
 function lesson(){show("lesson");let a=L[li];$("count").textContent="آموزش "+(li+1)+" از "+L.length;$("visual").innerHTML=draw();$("title").textContent=a[0];$("desc").textContent=a[1];let facts=[["تعداد ضلع",["—","۴","۴","۳","۰","۴","۵","۶","—","—"][li]],["تعداد گوشه",["—","۴","۴","۳","۰","۴","۵","۶","—","—"][li]]];$("facts").innerHTML=facts.map(x=>'<span class="fact">'+x[0]+": "+x[1]+'</span>').join("");$("tip").textContent="⭐ نکته: "+a[2];$("next").textContent=li===L.length-1?"شروع آزمون":"بعدی"}function move(d){if(d===1&&li===L.length-1){quiz();return}li+=d;lesson()}function quiz(){qs=[...B].sort(()=>Math.random()-.5).slice(0,10);qi=0;correct=0;question()}function question(){show("quiz");chosen=false;$("qcount").textContent="سؤال "+(qi+1)+" از ۱۰";$("q").textContent=qs[qi][0];$("feedback").textContent="";$("nextq").disabled=true;$("nextq").textContent=qi===9?"دیدن کارنامه":"سؤال بعدی";$("opts").innerHTML="";qs[qi][1].forEach((v,i)=>{let b=document.createElement("button");b.className="opt";b.textContent=(i+1)+" ـ "+v;b.onclick=()=>answer(i,b);$("opts").appendChild(b)})}function answer(i,b){if(chosen)return;chosen=true;let q=qs[qi];if(i===q[2])correct++;[...$("opts").children].forEach((x,j)=>{x.disabled=true;if(j===q[2])x.style.background="#c9f4dc";if(j===i&&i!==q[2])x.style.background="#ffdce2"});$("feedback").textContent=i===q[2]?"آفرین! پاسخ درست است.":"پاسخ درست: "+q[1][q[2]];$("nextq").disabled=false}function advance(){if(qi>=9){finish();return}qi++;question()}async function finish(){show("result");$("who").textContent=$("name").value;$("score").textContent=(correct*2)+" از ۲۰";$("stats").textContent="پاسخ صحیح: "+correct+" | پاسخ نادرست: "+(10-correct);const status=document.createElement("p");status.id="saveStatus";status.textContent="در حال ثبت کارنامه...";$("result").appendChild(status);try{if(!db)throw new Error("اتصال پایگاه داده هنوز تنظیم نشده است.");const {error}=await db.from("geometry_results").insert({student_name:$("name").value.trim(),score:correct*2,correct_answers:correct,wrong_answers:10-correct});if(error)throw error;status.textContent="✅ کارنامه با موفقیت ثبت شد."}catch(e){status.textContent="⚠️ کارنامه نمایش داده شد، اما ثبت آنلاین انجام نشد. اتصال سامانه هنوز کامل نشده است."}} 
+
+let selectedGrade=2;
+function chooseGrade(g){selectedGrade=g;$("portalMenu").classList.remove("hidden");$("gradeTitle").textContent="بخش‌های پایه "+(g===2?"دوم":"ششم");$("portalContent").classList.add("hidden")}
+function openSection(which){
+ const box=$("portalContent");box.classList.remove("hidden");
+ const grade=selectedGrade===2?"دوم":"ششم";
+ const pages={
+ education:["📚 آموزش‌ها","درس‌های آموزشی پایه "+grade+" به‌زودی در این بخش قرار می‌گیرند. آموزگار می‌تواند آموزش‌های هر درس را به این قسمت اضافه کند."],
+ homework:["📝 تکالیف روزانه","تکالیف روزانه پایه "+grade+" در این قسمت منتشر می‌شود. فعلاً تکلیف جدیدی ثبت نشده است."],
+ schedule:["📅 برنامه کلاسی","برنامه هفتگی پایه "+grade+" در این قسمت نمایش داده می‌شود. هنوز برنامه‌ای ثبت نشده است."],
+ games:["🎮 بازی‌های آموزشی",selectedGrade===2?"بازی اشکال هندسی آماده است. برای شروع روی دکمه زیر بزن.":"بازی‌های آموزشی پایه ششم هنوز آماده نشده‌اند."],
+ notices:["📢 اطلاعیه‌ها","اطلاعیه‌های مدرسه در این قسمت نمایش داده می‌شوند. فعلاً اطلاعیه‌ای ثبت نشده است."]
+ };
+ const p=pages[which];
+ let html='<h2>'+p[0]+'</h2><p>'+p[1]+'</p>';
+ if(which==="games"&&selectedGrade===2)html+='<button onclick="show(\'home\')">شروع بازی اشکال هندسی</button>';
+ html+='<p><button class="backBtn" onclick="$(\'portalContent\').classList.add(\'hidden\')">بازگشت به بخش‌ها</button></p>';
+ box.innerHTML=html;
+}
+
 </script><script>
 const db=(window.supabase&&window.SUPABASE_URL&&window.SUPABASE_ANON_KEY&&!window.SUPABASE_URL.includes("YOUR-PROJECT")&&!window.SUPABASE_ANON_KEY.includes("YOUR_"))?window.supabase.createClient(window.SUPABASE_URL,window.SUPABASE_ANON_KEY):null;
 function showTeacher(){show("teacher");$("teacherMsg").textContent="برای ورود، حساب آموزگار باید در Supabase ساخته شده باشد."}
@@ -45,4 +80,5 @@ async function teacherLogin(){if(!db){$("teacherMsg").textContent="اتصال پ
 async function loadResults(){if(!db)return;const {data,error}=await db.from("geometry_results").select("student_name,score,correct_answers,wrong_answers,created_at").order("created_at",{ascending:false});if(error){$("resultsTable").textContent="دریافت نتایج ناموفق بود.";return}if(!data.length){$("resultsTable").textContent="هنوز کارنامه‌ای ثبت نشده است.";return}let html='<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:center"><tr><th>نام دانش‌آموز</th><th>نمره</th><th>درست</th><th>غلط</th><th>تاریخ</th></tr>';data.forEach(x=>{html+='<tr><td>'+escapeHtml(x.student_name)+'</td><td>'+x.score+'/20</td><td>'+x.correct_answers+'</td><td>'+x.wrong_answers+'</td><td>'+new Date(x.created_at).toLocaleString("fa-IR")+'</td></tr>'});$("resultsTable").innerHTML=html+'</table></div>'}
 function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
+show("portal");
 </script></body></html>
