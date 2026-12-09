@@ -148,12 +148,9 @@ const baseLessons={
 6:[["فارسی","متن را بخوان؛ واژه‌های مهم، معنی بیت‌ها و پیام درس را یادداشت کن."],["ریاضی","عددهای اعشاری را با ارزش مکانی دهم، صدم و هزارم مقایسه کن."],["علوم","در یک مدار ساده، باتری، سیم و لامپ اجزای اصلی هستند."] ]
 };
 function scrollToPortalSection(){
- requestAnimationFrame(()=>setTimeout(()=>{
-  const target=$("portalContent");
-  if(!target||target.classList.contains("hidden"))return;
-  const top=target.getBoundingClientRect().top+window.pageYOffset-16;
-  window.scrollTo({top:Math.max(0,top),behavior:"smooth"});
- },60));
+ const target=$("portalContent");
+ if(!target||target.classList.contains("hidden"))return;
+ requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
 }
 function openSection(which){
  const box=$("portalContent");box.classList.remove("hidden");
@@ -401,7 +398,7 @@ async function deleteParentMessage(id){
 }
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
 show("portal");
-</script><script src="exams.js?v=9"></script><script src="plans.js?v=4"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=64"></script><script id="jalaliCalendarPatch">
+</script><script src="exams.js?v=9"></script><script src="plans.js?v=5"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=64"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
  const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
