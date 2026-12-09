@@ -335,7 +335,7 @@ function cancelPostEdit(clear=true){
  if(clear){$("postTitle").value="";$("postSubject").value="";$("postContent").value="";$("postDate").value="";}
 }
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
-async async function sendParentMessage(){
+async function sendParentMessage(){
  const status=$("pmStatus"),parent=$("pmParent").value.trim(),student=$("pmStudent").value.trim(),subject=$("pmSubject").value.trim(),message=$("pmMessage").value.trim();
  if(!parent||!student||!subject||!message){status.textContent="لطفاً همه کادرها را کامل کنید.";return}
  if(!db){status.textContent="ارتباط با سامانه برقرار نیست.";return}
