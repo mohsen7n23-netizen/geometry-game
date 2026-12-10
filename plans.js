@@ -115,7 +115,23 @@ async function loadAdminPlans(){
   const dbb=b.created_at?new Date(b.created_at).getTime():Number(b.id)||0;
   return da-dbb;
  });
- box.innerHTML=plans.length?plans.map(p=>'<article class="pa-admin-card"><b>پایه '+(p.grade===2?"دوم":"ششم")+' | '+typeName(p.plan_type)+'</b><h4>'+esc(p.subject)+' — '+esc(p.title)+'</h4><small>'+esc(p.school_year||"")+' '+esc(p.plan_date||"")+'</small><p>'+esc(String(p.content||"").slice(0,180))+(String(p.content||"").length>180?"…":"")+'</p><button class="pa-btn" onclick="editSchoolPlan('+p.id+')">ویرایش</button> <button class="pa-btn" style="background:#b45353" onclick="deleteSchoolPlan('+p.id+')">حذف</button></article>').join(""):"هنوز طرح درسی منتشر نشده است.";
+ if(!plans.length){box.textContent="هنوز طرح درسی منتشر نشده است.";return}
+ const grades=[{id:2,label:"پایه دوم"},{id:6,label:"پایه ششم"}];
+ const typeOrder=["daily","monthly","yearly"];
+ const renderCard=p=>'<article class="pa-admin-card"><h4>'+esc(p.title||"بدون عنوان")+'</h4><small>'+esc(p.school_year||"")+' '+esc(p.plan_date||"")+'</small><p>'+esc(String(p.content||"").slice(0,180))+(String(p.content||"").length>180?"…":"")+'</p><button class="pa-btn" onclick="editSchoolPlan('+Number(p.id)+')">ویرایش</button> <button class="pa-btn" style="background:#b45353" onclick="deleteSchoolPlan('+Number(p.id)+')">حذف</button></article>';
+ box.innerHTML='<p class="muted">تعداد کل طرح‌های منتشرشده: '+plans.length+'</p>'+grades.map(g=>{
+  const gradeRows=plans.filter(p=>Number(p.grade)===g.id);
+  if(!gradeRows.length)return "";
+  const subjects=[...new Set(gradeRows.map(p=>String(p.subject||"سایر کتاب‌ها")))].sort((a,b)=>a.localeCompare(b,"fa"));
+  return '<details class="pa-grade-folder" style="border:1px solid #cbdcf0;border-radius:14px;padding:10px;margin:12px 0;background:#f7fbff"><summary style="cursor:pointer;font-weight:bold;color:#214b7c;padding:8px">📁 '+g.label+' <small>('+gradeRows.length+' طرح درس)</small></summary>'+subjects.map(subject=>{
+   const subjectRows=gradeRows.filter(p=>String(p.subject||"سایر کتاب‌ها")===subject);
+   return '<details class="pa-subject-folder" style="border:1px solid #dce7f5;border-radius:12px;padding:9px;margin:10px 4px;background:#fff"><summary style="cursor:pointer;font-weight:bold;padding:7px">📚 '+esc(subject)+' <small>('+subjectRows.length+')</small></summary>'+typeOrder.map(type=>{
+    const rows=subjectRows.filter(p=>(p.plan_type||"daily")===type);
+    if(!rows.length)return "";
+    return '<details class="pa-type-folder" style="border:1px solid #e3eaf3;border-radius:10px;padding:8px;margin:8px 4px;background:#f8fbff"><summary style="cursor:pointer;padding:6px;font-weight:bold">'+(types.find(t=>t[0]===type)?.[1]||"📄")+' '+typeName(type)+' <small>('+rows.length+')</small></summary>'+rows.map(renderCard).join("")+'</details>';
+   }).join("")+'</details>';
+  }).join("")+'</details>';
+ }).join("")+plans.filter(p=>![2,6].includes(Number(p.grade))).map(p=>'<details style="border:1px solid #cbdcf0;border-radius:12px;padding:10px;margin:10px 0"><summary>📁 پایه '+esc(p.grade??"نامشخص")+' | 📚 '+esc(p.subject||"سایر کتاب‌ها")+' | '+typeName(p.plan_type)+'</summary>'+renderCard(p)+'</details>').join("");
 }
 window.editSchoolPlan=id=>{const p=plans.find(x=>String(x.id)===String(id));if(!p)return;editing=p.id;$("paGrade").value=String(p.grade);fillSubjects();$("paType").value=p.plan_type;$("paSubject").value=p.subject;$("paTitle").value=p.title;$("paYear").value=p.school_year||"";$("paDate").value=p.plan_date||"";$("paContent").value=p.content;$("paSave").textContent="ذخیره ویرایش";$("paCancel").style.display="inline-block";$("planAdmin").scrollIntoView({behavior:"smooth"})};
 window.deleteSchoolPlan=async id=>{if(!confirm("این طرح درس حذف شود؟"))return;const r=await db.from("school_lesson_plans").delete().eq("id",id);$("paMsg").textContent=r.error?"حذف ناموفق بود.":"طرح درس حذف شد.";loadAdminPlans()};
