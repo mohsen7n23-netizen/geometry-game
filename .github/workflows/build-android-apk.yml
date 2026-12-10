@@ -29,14 +29,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build debug APK
+      # Keep the same debug certificate between builds so future updates
+      # are signed consistently. This is for testing, not store publishing.
+      - name: Restore stable debug signing key
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: enghelab-piridan-debug-signing-key-v1
+
+      - name: Build APK
         working-directory: android-app
         run: gradle :app:assembleDebug
+
+      - name: Verify APK package
+        run: |
+          test -s android-app/app/build/outputs/apk/debug/app-debug.apk
+          file android-app/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Enghelab-Piridan-School-APK
+          name: Enghelab-Piridan-School-APK-v1.1.0
           path: android-app/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
