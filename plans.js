@@ -151,7 +151,7 @@ async function studentPlans(box){
  if(r.error){target.textContent="دریافت طرح درس‌ها ناموفق بود: "+(r.error.message||"خطای نامشخص");return}
  studentPlanCache={daily:[],monthly:[],yearly:[]};
  (r.data||[]).forEach(p=>studentPlanCache[normalizeStudentPlanType(p.plan_type)].push(p));
- target.innerHTML=types.map(([id,ic,n])=>'<button class="pl-card" onclick="openStudentPlanType(\\''+id+'\\')"><span>'+ic+'</span><strong>'+n+'</strong><small>'+studentPlanCache[id].length+' طرح درس منتشرشده</small></button>').join("");
+ target.innerHTML=types.map(([id,ic,n])=>'<button class="pl-card" onclick="openStudentPlanType(\''+id+'\')"><span>'+ic+'</span><strong>'+n+'</strong><small>'+studentPlanCache[id].length+' طرح درس منتشرشده</small></button>').join("");
 }
 window.openStudentPlanType=async type=>{
  if(!["daily","monthly","yearly"].includes(type))return;
