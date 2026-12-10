@@ -38,7 +38,7 @@ function setup(){
  teacher.appendChild(passBox);passBox.style.display="none";
  $("savePlanPassword").onclick=savePlanPassword;
  $("paJsonPublish").onclick=publishPlanJson;
- $("paGrade").onchange=fillSubjects;$("paSave").onclick=savePlan;$("paCancel").onclick=resetForm;$("paRefresh").onclick=loadAdminPlans;fillSubjects();
+ $("paGrade").onchange=fillSubjects;$("paSave").addEventListener("click",savePlan);$("paCancel").onclick=resetForm;$("paRefresh").onclick=loadAdminPlans;fillSubjects();
   const gate=document.createElement("section");gate.id="teacherPlanGate";gate.className="pl-lock-card";gate.innerHTML='<div style="font-size:32px">🔐</div><h3>دسترسی به مدیریت طرح درس‌ها</h3><p>برای ثبت، ویرایش و انتشار طرح درس، رمز بخش طرح درس‌ها را وارد کنید.</p><input id="teacherPlanPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="رمز عبور"><button type="button" id="teacherPlanUnlock">بازکردن مدیریت طرح درس‌ها</button><p id="teacherPlanAccessMessage" role="status"></p>';
   teacher.insertBefore(gate,$("planAdmin"));$("planAdmin").style.display="none";$("planJsonPublisher").style.display="none";
   $("teacherPlanUnlock").onclick=async()=>{const msg=$("teacherPlanAccessMessage"),btn=$("teacherPlanUnlock");btn.disabled=true;msg.textContent="در حال بررسی رمز...";try{if(await checkPlanPassword($("teacherPlanPassword").value)){sessionStorage.setItem(PLAN_ACCESS_KEY,"1");revealTeacherPlanAdmin()}else msg.textContent="رمز عبور اشتباه است."}catch(e){msg.textContent="بررسی رمز انجام نشد."}finally{btn.disabled=false}};
@@ -95,12 +95,26 @@ async function publishPlanJson(){
 }
 function fillSubjects(){const g=Number($("paGrade").value);$("paSubject").innerHTML=subjects[g].map(x=>'<option>'+esc(x)+'</option>').join("")}
 async function savePlan(){
- const msg=$("paMsg");if(typeof db==="undefined"||!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
+ const msg=$("paMsg"),btn=$("paSave");
+ const database=window.db;
+ if(!database){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
  const row={grade:Number($("paGrade").value),plan_type:$("paType").value,subject:$("paSubject").value,title:$("paTitle").value.trim(),school_year:$("paYear").value.trim(),plan_date:$("paDate").value.trim(),content:$("paContent").value.trim()};
  if(!row.title||!row.content){msg.textContent="عنوان و متن طرح درس را کامل کن.";return}
- const r=editing?await db.from("school_lesson_plans").update(row).eq("id",editing):await db.from("school_lesson_plans").insert(row);
- if(r.error){msg.textContent="ذخیره انجام نشد. مطمئن شو فایل SQL طرح درس را در Supabase اجرا کرده‌ای. "+r.error.message;return}
- msg.textContent=editing?"ویرایش طرح درس ذخیره شد.":"طرح درس با موفقیت منتشر شد.";resetForm();loadAdminPlans()
+ if(btn){btn.disabled=true;btn.textContent=editing?"در حال ذخیره ویرایش...":"در حال انتشار..."}
+ msg.textContent="در حال ذخیره طرح درس...";
+ try{
+  const result=editing
+   ? await database.from("school_lesson_plans").update(row).eq("id",editing)
+   : await database.from("school_lesson_plans").insert(row);
+  if(result.error)throw result.error;
+  msg.textContent=editing?"✅ ویرایش طرح درس با موفقیت ذخیره شد.":"✅ طرح درس با موفقیت منتشر شد.";
+  resetForm();
+  await loadAdminPlans();
+ }catch(error){
+  msg.textContent="ذخیره طرح درس انجام نشد: "+(error?.message||"خطای نامشخص");
+ }finally{
+  if(btn){btn.disabled=false;btn.textContent="انتشار طرح درس"}
+ }
 }
 function resetForm(){editing=null;$("paTitle").value="";$("paYear").value="";$("paDate").value="";$("paContent").value="";$("paSave").textContent="انتشار طرح درس";$("paCancel").style.display="none"}
 async function loadAdminPlans(){if(typeof db==="undefined"||!db)return;const box=$("paList");if(!box)return;const r=await db.from("school_lesson_plans").select("*").order("created_at",{ascending:true});if(r.error){box.textContent="دریافت فهرست ناموفق بود؛ SQL را بررسی کن.";return}plans=r.data||[];box.innerHTML=plans.length?plans.map(p=>'<article class="pa-admin-card"><b>پایه '+(p.grade===2?"دوم":"ششم")+' | '+typeName(p.plan_type)+'</b><h4>'+esc(p.subject)+' — '+esc(p.title)+'</h4><small>'+esc(p.school_year||"")+' '+esc(p.plan_date||"")+'</small><p>'+esc(p.content.slice(0,180))+(p.content.length>180?"…":"")+'</p><button class="pa-btn" onclick="editSchoolPlan('+p.id+')">ویرایش</button> <button class="pa-btn" style="background:#b45353" onclick="deleteSchoolPlan('+p.id+')">حذف</button></article>').join(""):"هنوز طرح درسی منتشر نشده است."}
