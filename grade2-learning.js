@@ -115,7 +115,7 @@ function lesson(box,sub,i){
  p.innerHTML='<h2>درس '+(i+1)+' : '+esc(x.title)+'</h2><div class="tabs"><button class="active" data-tab="learn">📖 آموزش</button><button data-tab="practice">✍️ تمرینات تعاملی</button><button data-tab="quiz">🧠 ۱۵ نمونه‌سؤال</button></div><div id="g2TabBody"></div>';
  const body=p.querySelector("#g2TabBody");
  function showLearn(){
-  body.innerHTML='<h3>📖 آموزش درس '+(i+1)+' ـ '+esc(x.title)+'</h3><p>'+esc(x.learn||"برای این درس توضیح تکمیلی ثبت نشده است.")+'</p>'+(x.skill?'<p class="tipbox"><b>مهارت مورد انتظار:</b> '+esc(x.skill)+'</p>':'')+'<h3>🔎 فعالیت یادگیری</h3><p>'+esc(x.practice||"نکته‌های مهم درس را در دفتر خود بنویس.")+'</p><button id="g2ReadLearn">🔊 شنیدن توضیح فارسی</button><p id="g2ReadStatus" class="muted"></p>';
+  body.innerHTML='<h3>📖 آموزش درس '+(i+1)+' ـ '+esc(x.title)+'</h3><article class="surah"><b>۱. مفهوم اصلی درس</b><p>'+esc(x.learn||"برای این درس توضیح تکمیلی ثبت نشده است.")+'</p></article>'+(x.skill?'<article class="surah"><b>۲. نکته‌ها و مهارت‌های مهم</b><p>'+esc(x.skill)+'</p></article>':'')+'<article class="surah"><b>۳. با هم یاد بگیریم</b><p>'+esc(x.practice||"نکته‌های مهم درس را در دفتر خود بنویس.")+'</p></article><article class="surah"><b>۴. جمع‌بندی</b><p>پس از خواندن آموزش، یک بار نکته‌ی اصلی را با زبان خودت توضیح بده و سپس وارد تمرین تعاملی شو.</p></article><button id="g2ReadLearn">🔊 شنیدن توضیح فارسی</button><p id="g2ReadStatus" class="muted"></p>';
   body.querySelector("#g2ReadLearn").onclick=()=>speak((x.learn||"")+". "+(x.practice||""),body.querySelector("#g2ReadStatus"));
  }
  showLearn();
