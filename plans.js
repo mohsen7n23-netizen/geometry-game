@@ -136,17 +136,30 @@ async function loadAdminPlans(){
 window.editSchoolPlan=id=>{const p=plans.find(x=>String(x.id)===String(id));if(!p)return;editing=p.id;$("paGrade").value=String(p.grade);fillSubjects();$("paType").value=p.plan_type;$("paSubject").value=p.subject;$("paTitle").value=p.title;$("paYear").value=p.school_year||"";$("paDate").value=p.plan_date||"";$("paContent").value=p.content;$("paSave").textContent="ذخیره ویرایش";$("paCancel").style.display="inline-block";$("planAdmin").scrollIntoView({behavior:"smooth"})};
 window.deleteSchoolPlan=async id=>{if(!confirm("این طرح درس حذف شود؟"))return;const r=await db.from("school_lesson_plans").delete().eq("id",id);$("paMsg").textContent=r.error?"حذف ناموفق بود.":"طرح درس حذف شد.";loadAdminPlans()};
 window.returnToStudentSections=function(){clearPlanAccess();const box=$("portalContent");box.innerHTML="";box.classList.add("hidden");const menu=$("portalMenu");menu?.scrollIntoView({behavior:"smooth",block:"start"})};
-async function studentPlans(box){box.innerHTML='<button type="button" class="backBtn" onclick="returnToStudentSections()">↩ خروج از طرح درس‌ها</button><div class="pl-head"><div class="pl-icon">📚</div><h2>طرح درس‌های پایه '+(selectedGrade===6?"ششم":"دوم")+'</h2><p>یکی از دسته‌های طرح درس را انتخاب کن.</p></div><div class="pl-grid">'+types.map(([id,ic,n])=>'<button class="pl-card" onclick="openStudentPlanType(\''+id+'\')"><span>'+ic+'</span><strong>'+n+'</strong><small>مشاهده طرح‌های منتشرشده</small></button>').join("")+'</div>'}
-let studentPlanCache={},studentPlanCurrentType="daily",studentPlanCurrentSubject="";
-
+let studentPlanCache={daily:[],monthly:[],yearly:[]},studentPlanCurrentType="daily",studentPlanCurrentSubject="";
+function normalizeStudentPlanType(value){
+ const v=String(value??"").trim().toLowerCase();
+ if(["monthly","month","ماهانه","طرح درس ماهانه"].includes(v))return "monthly";
+ if(["yearly","annual","year","سالانه","طرح درس سالانه"].includes(v))return "yearly";
+ return "daily";
+}
+async function studentPlans(box){
+ box.innerHTML='<button type="button" class="backBtn" onclick="returnToStudentSections()">↩ خروج از طرح درس‌ها</button><div class="pl-head"><div class="pl-icon">📚</div><h2>طرح درس‌های پایه '+(selectedGrade===6?"ششم":"دوم")+'</h2><p>طرح‌های منتشرشده در سه دسته روزانه، ماهانه و سالانه مرتب شده‌اند.</p></div><div id="studentPlanTypeGrid" class="pl-grid">در حال دریافت همه طرح درس‌های منتشرشده...</div>';
+ const target=$("studentPlanTypeGrid");
+ if(!db){target.textContent="اتصال پایگاه داده برقرار نیست.";return}
+ const r=await db.from("school_lesson_plans").select("id,grade,plan_type,subject,title,school_year,plan_date,content,created_at").eq("grade",selectedGrade).order("created_at",{ascending:false});
+ if(r.error){target.textContent="دریافت طرح درس‌ها ناموفق بود: "+(r.error.message||"خطای نامشخص");return}
+ studentPlanCache={daily:[],monthly:[],yearly:[]};
+ (r.data||[]).forEach(p=>studentPlanCache[normalizeStudentPlanType(p.plan_type)].push(p));
+ target.innerHTML=types.map(([id,ic,n])=>'<button class="pl-card" onclick="openStudentPlanType(\\''+id+'\\')"><span>'+ic+'</span><strong>'+n+'</strong><small>'+studentPlanCache[id].length+' طرح درس منتشرشده</small></button>').join("");
+}
 window.openStudentPlanType=async type=>{
+ if(!["daily","monthly","yearly"].includes(type))return;
  const box=$("portalContent");
- box.innerHTML='<button class="backBtn" onclick="returnToStudentSections()">↩ خروج از طرح درس‌ها</button><h2>'+typeName(type)+'</h2><div id="studentPlanCards">در حال دریافت درس‌ها...</div>';
- const r=await db.from("school_lesson_plans").select("id,grade,plan_type,subject,title,school_year,plan_date,content").eq("grade",selectedGrade).eq("plan_type",type).order("created_at",{ascending:false});
+ box.innerHTML='<button class="backBtn" onclick="returnToStudentSections()">↩ خروج از طرح درس‌ها</button><button class="backBtn" onclick="studentPlans(document.getElementById(\'portalContent\'))">↩ بازگشت به دسته‌بندی طرح درس‌ها</button><h2>'+typeName(type)+'</h2><div id="studentPlanCards"></div>';
  const target=$("studentPlanCards");
- if(r.error){target.textContent="دریافت طرح درس‌ها ناموفق بود. اتصال پایگاه داده را بررسی کن.";return}
- studentPlanCache[type]=r.data||[];
- if(!studentPlanCache[type].length){target.textContent="هنوز طرح درسی در این دسته منتشر نشده است.";return}
+ const rows=studentPlanCache[type]||[];
+ if(!rows.length){target.textContent="هنوز طرح درسی در این دسته منتشر نشده است.";scrollToPortalSection();return}
  window.showStudentPlanSubjects(type);
  scrollToPortalSection()
 };
