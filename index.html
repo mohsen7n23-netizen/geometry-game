@@ -526,7 +526,7 @@ setTimeout(restoreTeacherSession,0);
  }
  function scan(){
   const content=document.getElementById("portalContent");
-  ensure(content,"بازگشت",studentMenu,"student-root");
+  ensure(content,"بازگشت",()=>{if(window.backStudentPage&&window.backStudentPage())return;studentMenu()},"student-root");
   const data=document.getElementById("teacherData");
   ensure(data,"بازگشت",teacherHome,"teacher-root");
   const screens=[["home","بازگشت",()=>window.showPortal?.()],["lesson","بازگشت",()=>window.showPortal?.()],["quiz","بازگشت",()=>window.showPortal?.()],["result","بازگشت",()=>window.showPortal?.()],["teacher","بازگشت",()=>window.showPortal?.()]];
