@@ -92,6 +92,8 @@ function setup(){
   if(id==="td-plans")$("paRefresh")?.click();
   const category=id==="td-notices"?"notice":id==="td-schedule"?"schedule":id==="td-education"?"lesson":id==="td-homework"?"homework":null;
   if(category)showCategory(category,"manual");
+  // انتقال خودکار به ابتدای زیر‌بخش انتخاب‌شده
+  requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));
  }
  buttons.forEach(b=>b.onclick=()=>show(b.dataset.id));
  show("td-results");window.loadOnlineExamReports?.();
