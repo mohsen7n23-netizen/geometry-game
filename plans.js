@@ -4,11 +4,14 @@ const types=[["daily","📘","طرح درس روزانه"],["monthly","🗓️",
 const subjects={2:["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],6:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","کار و فناوری","هنر","تربیت بدنی"]};
 let plans=[],editing=null;
  const PLAN_ACCESS_KEY="school_plan_access_v1";
- const PLAN_PASSWORD_HASH="e04a9ecbe62152810b0b59e179ff3de5ef03003de4ba52b6dd466cf083640257";
+ const DEFAULT_PLAN_PASSWORD_HASH="e04a9ecbe62152810b0b59e179ff3de5ef03003de4ba52b6dd466cf083640257";
+ let activePlanPasswordHash=DEFAULT_PLAN_PASSWORD_HASH;
+ async function loadPlanPasswordHash(){if(!db)return;try{const r=await db.from("school_app_settings").select("setting_value").eq("setting_key","lesson_plan_password_hash").maybeSingle();if(!r.error&&r.data?.setting_value)activePlanPasswordHash=String(r.data.setting_value)}catch(e){console.warn("Plan password setting could not be loaded",e)}}
  const hasPlanAccess=()=>sessionStorage.getItem(PLAN_ACCESS_KEY)==="1";
  async function checkPlanPassword(value){
+  await loadPlanPasswordHash();
   const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value||"")));
-  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===PLAN_PASSWORD_HASH;
+  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===activePlanPasswordHash;
  }
  function planPasswordCard(box,role){
   box.innerHTML='<div class="pl-lock-card" dir="rtl"><div style="font-size:38px">🔐</div><h2>ورود به بخش طرح درس‌ها</h2><p>برای مشاهده طرح درس‌ها، رمز عبور را وارد کنید.</p><input id="planAccessPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="رمز عبور"><button type="button" id="planAccessSubmit">ورود به طرح درس‌ها</button><p id="planAccessMessage" role="status"></p></div>';
@@ -31,6 +34,9 @@ function setup(){
  if(teacher&&!$("planAdmin")){const s=document.createElement("section");s.id="planAdmin";s.innerHTML='<hr><h3>📚 مدیریت طرح درس‌ها</h3><p>طرح درس روزانه، ماهانه یا سالانه را برای پایه و درس موردنظر ثبت و منتشر کن.</p><select id="paGrade" class="pa-field"><option value="2">پایه دوم</option><option value="6">پایه ششم</option></select><select id="paType" class="pa-field"><option value="daily">طرح درس روزانه</option><option value="monthly">طرح درس ماهانه</option><option value="yearly">طرح درس سالانه</option></select><select id="paSubject" class="pa-field"></select><input id="paTitle" class="pa-field" placeholder="عنوان طرح درس"><input id="paYear" class="pa-field" placeholder="سال تحصیلی؛ مثال ۱۴۰۵-۱۴۰۶"><input id="paDate" class="pa-field" placeholder="تاریخ یا ماه اجرا (اختیاری)"><textarea id="paContent" class="pa-field" rows="9" placeholder="متن کامل طرح درس را اینجا بنویس..."></textarea><button id="paSave" class="pa-btn">انتشار طرح درس</button> <button id="paCancel" class="pa-btn" style="display:none;background:#64748b">لغو ویرایش</button><p id="paMsg"></p><h4>طرح درس‌های منتشرشده</h4><button class="pa-btn" id="paRefresh">به‌روزرسانی فهرست</button><div id="paList"></div>';teacher.appendChild(s);
  const ready=document.createElement("section");ready.id="planJsonPublisher";ready.innerHTML='<hr><h3>⚡ انتشار مستقیم طرح درس با کد آماده</h3><p>کد JSON طرح درس را وارد کن؛ با زدن دکمه انتشار، مستقیم در بخش دانش‌آموزان پایه انتخاب‌شده ثبت می‌شود.</p><textarea id="paJsonCode" dir="ltr" spellcheck="false" rows="12" class="pa-field" placeholder="{&quot;grade&quot;:2,&quot;plan_type&quot;:&quot;daily&quot;,&quot;subject&quot;:&quot;فارسی&quot;,&quot;title&quot;:&quot;عنوان طرح درس&quot;,&quot;school_year&quot;:&quot;۱۴۰۵&quot;,&quot;plan_date&quot;:&quot;&quot;,&quot;content&quot;:&quot;متن کامل طرح درس&quot;}"></textarea><button type="button" class="pa-btn" id="paJsonPublish">انتشار مستقیم کد آماده</button><p id="paJsonMsg" aria-live="polite"></p>';
  teacher.appendChild(ready);
+ const passBox=document.createElement("section");passBox.id="planPasswordManager";passBox.innerHTML='<hr><h3>🔑 تغییر رمز ورود به طرح درس‌ها</h3><p>رمز فعلی را می‌توانی با رمز جدید جایگزین کنی. رمز جدید برای دانش‌آموزان و آموزگار اعمال می‌شود.</p><input id="newPlanPassword" class="pa-field" type="password" autocomplete="new-password" placeholder="رمز جدید (حداقل ۴ نویسه)"><input id="confirmPlanPassword" class="pa-field" type="password" autocomplete="new-password" placeholder="تکرار رمز جدید"><button type="button" class="pa-btn" id="savePlanPassword">ثبت رمز جدید</button><p id="planPasswordSaveMsg" role="status"></p>';
+ teacher.appendChild(passBox);
+ $("savePlanPassword").onclick=savePlanPassword;
  $("paJsonPublish").onclick=publishPlanJson;
  $("paGrade").onchange=fillSubjects;$("paSave").onclick=savePlan;$("paCancel").onclick=resetForm;$("paRefresh").onclick=loadAdminPlans;fillSubjects();
   const gate=document.createElement("section");gate.id="teacherPlanGate";gate.className="pl-lock-card";gate.innerHTML='<div style="font-size:32px">🔐</div><h3>دسترسی به مدیریت طرح درس‌ها</h3><p>برای ثبت، ویرایش و انتشار طرح درس، رمز بخش طرح درس‌ها را وارد کنید.</p><input id="teacherPlanPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="رمز عبور"><button type="button" id="teacherPlanUnlock">بازکردن مدیریت طرح درس‌ها</button><p id="teacherPlanAccessMessage" role="status"></p>';
@@ -39,6 +45,22 @@ function setup(){
   $("teacherPlanPassword").addEventListener("keydown",e=>{if(e.key==="Enter")$("teacherPlanUnlock").click()});
   if(hasPlanAccess())revealTeacherPlanAdmin();
  }
+}
+async function savePlanPassword(){
+ const msg=$("planPasswordSaveMsg"),btn=$("savePlanPassword"),value=$("newPlanPassword").value,confirmValue=$("confirmPlanPassword").value;
+ if(value.length<4){msg.textContent="رمز جدید باید حداقل ۴ نویسه داشته باشد.";return}
+ if(value!==confirmValue){msg.textContent="تکرار رمز با رمز جدید یکسان نیست.";return}
+ if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
+ btn.disabled=true;msg.textContent="در حال ذخیره رمز جدید...";
+ try{
+  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
+  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
+  const {error}=await db.from("school_app_settings").upsert({setting_key:"lesson_plan_password_hash",setting_value:hash,updated_at:new Date().toISOString()},{onConflict:"setting_key"});
+  if(error)throw error;
+  activePlanPasswordHash=hash;clearPlanAccess();$("newPlanPassword").value="";$("confirmPlanPassword").value="";
+  msg.textContent="✅ رمز جدید ذخیره شد. برای ورود بعدی باید از رمز جدید استفاده شود.";
+ }catch(e){msg.textContent="ذخیره رمز انجام نشد: "+(e.message||"خطای نامشخص")+"؛ SQL تنظیمات را اجرا کن و دوباره تلاش کن."}
+ finally{btn.disabled=false}
 }
 async function publishPlanJson(){
  const msg=$("paJsonMsg"),btn=$("paJsonPublish");msg.textContent="";
