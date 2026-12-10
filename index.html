@@ -154,29 +154,41 @@ function scrollToPortalSection(){
  if(!target||target.classList.contains("hidden"))return;
  requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
 }
+function addPortalMenuBack(box){
+ if(!box||box.querySelector(":scope > .portal-menu-back"))return;
+ const back=document.createElement("button");
+ back.type="button";back.className="backBtn portal-menu-back";
+ back.textContent="⬅ بازگشت به بخش‌های پایه";
+ back.style.cssText="display:block;margin:0 0 16px auto;padding:10px 16px;border:0;border-radius:10px;color:#fff;background:#64748b;font:inherit";
+ back.addEventListener("click",()=>{
+  box.classList.add("hidden");
+  const menu=$("portalMenu");menu.classList.remove("hidden");
+  requestAnimationFrame(()=>menu.scrollIntoView({behavior:"smooth",block:"start"}));
+ });
+ box.insertBefore(back,box.firstChild);
+}
 function openSection(which){
  const box=$("portalContent");box.classList.remove("hidden");
  const g=selectedGrade,gn=gradeName(g);
  if(which==="parentContact"){
   box.innerHTML='<h2>💬 ارتباط والدین با آموزگار | پایه '+gn+'</h2><p class="tipbox">پیام یا نکته مهم خود را بنویسید. پیام شما مستقیماً به پنل آموزگار ارسال می‌شود.</p><form id="parentMessageForm" class="parent-message-form" autocomplete="off"><label for="pmParent">نام والدین یا سرپرست</label><input id="pmParent" name="parent_sender_name" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="نام و نام خانوادگی"><label for="pmPhone">شماره تماس والدین</label><input id="pmPhone" name="parent_contact_number" type="tel" inputmode="tel" autocomplete="off" maxlength="20" placeholder="مثلاً 09123456789"><label for="pmStudent">نام دانش‌آموز</label><input id="pmStudent" name="school_student_name" autocomplete="off" autocapitalize="words" maxlength="80" placeholder="نام دانش‌آموز"><label for="pmSubject">موضوع پیام</label><input id="pmSubject" name="parent_message_topic_2026" type="text" autocomplete="new-password" autocorrect="off" spellcheck="false" maxlength="120" placeholder="موضوع کوتاه پیام"><label for="pmMessage">پیام و نکات مهم</label><textarea id="pmMessage" name="parent_message_body" autocomplete="off" maxlength="3000" rows="6" placeholder="پیام خود را اینجا بنویسید..."></textarea><button id="sendParentMessageBtn" type="submit">📨 ارسال پیام به آموزگار</button><p id="pmStatus" role="status" aria-live="polite"></p></form>';
   const parentForm=$("parentMessageForm");
-  if(parentForm)parentForm.addEventListener("submit",function(event){event.preventDefault();sendParentMessage(event)});const sendBtn=$("sendParentMessageBtn");if(sendBtn)sendBtn.addEventListener("click",function(event){event.preventDefault();sendParentMessage(event)});
-  scrollToPortalSection();
-  return;
+  if(parentForm)parentForm.addEventListener("submit",function(event){event.preventDefault();sendParentMessage(event)});
+  const sendBtn=$("sendParentMessageBtn");
+  if(sendBtn)sendBtn.addEventListener("click",function(event){event.preventDefault();sendParentMessage(event)});
+  addPortalMenuBack(box);scrollToPortalSection();return;
  }
  if(which==="education"){
- if(g===2 && window.renderGrade2Learning){window.renderGrade2Learning(box);scrollToPortalSection();return;}
- box.innerHTML='<h2>📚 آموزش‌های پایه '+gn+'</h2><p class="tipbox">آموزش کتاب‌ها و درس‌هایی که آموزگار برای این پایه ثبت کرده است، در این بخش قرار می‌گیرد.</p><div id="postList">در حال دریافت آموزش‌ها...</div>';
- loadPosts("lesson",box);scrollToPortalSection();return;
+  if(g===2 && window.renderGrade2Learning){window.renderGrade2Learning(box);addPortalMenuBack(box);scrollToPortalSection();return;}
+  box.innerHTML='<h2>📚 آموزش‌های پایه '+gn+'</h2><p class="tipbox">آموزش کتاب‌ها و درس‌هایی که آموزگار برای این پایه ثبت کرده است، در این بخش قرار می‌گیرد.</p><div id="postList">در حال دریافت آموزش‌ها...</div>';
+  addPortalMenuBack(box);loadPosts("lesson",box);scrollToPortalSection();return;
  }
- if(which==="games"){renderGradeGame(box,g);scrollToPortalSection();return}
+ if(which==="games"){renderGradeGame(box,g);addPortalMenuBack(box);scrollToPortalSection();return}
  const type={homework:"homework",schedule:"schedule",notices:"notice"}[which];
  const title={homework:"📝 تکالیف روزانه",schedule:"📅 برنامه کلاسی",notices:"📢 اطلاعیه‌های مدرسه"}[which];
  box.innerHTML='<h2>'+title+' | پایه '+gn+'</h2><p>مواردی که آموزگار برای این پایه منتشر کرده است در این قسمت نمایش داده می‌شود.</p><div id="postList">در حال دریافت اطلاعات...</div>';
- loadPosts(type,box);
- scrollToPortalSection();
+ addPortalMenuBack(box);loadPosts(type,box);scrollToPortalSection();
 }
-
 /* فارسی پایه دوم: محتوای آموزشی بازنویسی‌شده و تمرین‌های اختصاصی */
 const grade2Persian=[
 ["کتابخانه‌ی کلاس ما","کتابخانه جای نگهداری و خواندن کتاب‌هاست. با کتاب‌ها با دقت رفتار می‌کنیم و آن‌ها را پس از استفاده سر جای خود می‌گذاریم.","مهارت کتاب‌خوانی، رعایت نظم، معرفی کتاب و بیان نظر","کتابخانه جایی برای چه کاری است؟",["بازی و دویدن","خواندن و امانت گرفتن کتاب","نگهداری خوراکی"],1,"یک کتاب را انتخاب کن و در دو جمله درباره‌ی موضوع آن حرف بزن.","در یکی از روزهای ماه مهر، دانش‌آموزان، آرام و با نظم وارد کلاس شدند. آموزگار پس از سلام و احوال‌پرسی، از بچه‌ها خواست در گروه‌های خود قرار بگیرند. سپس به آن‌ها گفت: «دانش‌آموزان عزیز، از شما می‌خواهم فکر کنید و بگویید چگونه می‌توان می‌توانیم پاسخ پرسش‌های خود را پیدا کنیم؟»\n\nبچه‌ها در گروه خود گفت‌وگو کردند و پیشنهاد خود را روی برگه‌ای نوشتند. نماینده‌ی هر گروه آن را با صدای بلند خواند. گروه‌ها به رایانه، کتاب‌ها، مجله‌ها و افراد دانا اشاره کرده بودند.\n\nآموزگار از دانش‌آموزان تشکر کرد و گفت: «آیا همه‌ی نوشته‌ها در رایانه، کتاب‌ها و مجله‌ها برای شما مفید است؟»\n\nنماینده‌ی گروه اول گفت: «خیر، بهتر است کتاب‌ها و مجله‌های ویژه‌ی خودمان را بخوانیم.»\n\nنماینده‌ی گروه دیگر گفت:«در آخر کتاب فارسی، نام کتاب‌های مناسبی نوشته شده است که ما می‌توانیم آن‌ها را بخوانیم.»\n\nآموزگار گفت: «کتابِ خوب، مانندِ دوستِ خوب است که می‌تواند به ما خیلی کمک کند.»\n\nنماینده‌ی یکی از گروه‌ها گفت: «کتاب خوب را هم مانند دوست، پس از هم‌فکری و مشورت با بزرگ‌ترها انتخاب می‌کنیم.»\n\nآموزگار گفت: «آفرین بر شما که خوب فکر می‌کنید و به درستی پاسخ می‌دهید. حالا فکر کنید چگونه می‌توانیم یک کتاب‌خانه‌ی کوچک در کلاس داشته باشیم؟»"],
