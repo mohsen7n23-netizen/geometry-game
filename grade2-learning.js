@@ -194,7 +194,8 @@ function lesson(box,sub,i){
     (x.skill?'<article class="surah"><b>۲. مهارت‌های زبانی درس</b><p>'+esc(x.skill)+'</p></article>':'')+
     '<article class="surah"><b>۳. معنی ۱۰ واژه‌ی مهم</b>'+d.words.slice(0,10).map(w=>'<p><b>'+esc(w[0])+'</b> : '+esc(w[1])+'</p>').join('')+'</article>'+
     '<article class="surah"><b>۴. کلمات مهم املایی</b><p>'+d.spell.map(w=>esc(w)).join(' ـ ')+'</p></article>'+
-    '<article class="surah"><b>۵. جمع‌بندی فارسی</b><p>مفهوم درس را با زبان خود توضیح بده، معنی واژه‌ها را مرور کن و کلمات املایی را درست بنویس.</p></article>';
+    '<article class="surah"><b>۵. تمرین‌های تکمیلی همین درس</b><ol>'+((d.tasks||[]).map(t=>'<li style="margin:8px 0">'+esc(t)+'</li>').join('')||'<li>برای این درس تمرین تکمیلی ثبت نشده است.</li>')+'</ol></article>'+
+    '<article class="surah"><b>۶. جمع‌بندی فارسی</b><p>مفهوم درس را با زبان خود توضیح بده، معنی واژه‌ها را مرور کن و کلمات املایی را درست بنویس.</p></article>';
   }else if(sub==="math"){
    content+='<article class="surah"><b>نکات مهم ریاضی</b><ul>'+sentences.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></article>'+
     '<article class="surah"><b>روش حل و فعالیت پیشنهادی</b><p>'+esc(x.practice||"یک نمونه از این مبحث را مرحله‌به‌مرحله حل کن و پاسخ را بررسی کن.")+'</p></article>'+
