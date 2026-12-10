@@ -132,10 +132,22 @@ window.showStudentPlanSubjects=function(type){studentPlanCurrentType=type;studen
 window.openStudentPlanSubject=function(type,encodedSubject){studentPlanCurrentType=type;studentPlanCurrentSubject=decodeURIComponent(encodedSubject);
  const subject=decodeURIComponent(encodedSubject),target=$("studentPlanCards");
  const rows=(studentPlanCache[type]||[]).filter(p=>String(p.subject||"سایر درس‌ها")===subject).slice().sort((a,b)=>{
-  const lessonNo=p=>{const title=String(p.title||"");const normalized=title.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));const m=normalized.match(/(?:درس|جلسه|شماره)\\s*[:：-]?\\s*(\\d+)/i)||normalized.match(/(?:^|\\D)(\\d+)(?:\\D|$)/);return m?Number(m[1]):Number.MAX_SAFE_INTEGER};
+  const lessonNo=p=>{
+   const title=String(p.title||"").toLocaleLowerCase("fa")
+    .replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+    .replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d))
+    .replace(/[ي]/g,"ی").replace(/[ك]/g,"ک");
+   const explicit=title.match(/(?:درس|جلسه|شماره)\s*[:：-]?\s*(\d+)/);
+   if(explicit)return Number(explicit[1]);
+   const ordinals={"اول":1,"یکم":1,"دوم":2,"سوم":3,"چهارم":4,"پنجم":5,"ششم":6,"هفتم":7,"هشتم":8,"نهم":9,"دهم":10,"یازدهم":11,"دوازدهم":12,"سیزدهم":13,"چهاردهم":14,"پانزدهم":15,"شانزدهم":16,"هفدهم":17,"هجدهم":18,"نوزدهم":19,"بیستم":20};
+   const word=title.match(/(?:درس|جلسه)\s*(اول|یکم|دوم|سوم|چهارم|پنجم|ششم|هفتم|هشتم|نهم|دهم|یازدهم|دوازدهم|سیزدهم|چهاردهم|پانزدهم|شانزدهم|هفدهم|هجدهم|نوزدهم|بیستم)/);
+   if(word)return ordinals[word[1]];
+   const any=title.match(/(?:^|\D)(\d+)(?:\D|$)/);
+   return any?Number(any[1]):Number.MAX_SAFE_INTEGER;
+  };
   const na=lessonNo(a),nb=lessonNo(b);if(na!==nb)return na-nb;
   return String(a.title||"").localeCompare(String(b.title||""),"fa");
- });
+ });;
  if(!target)return;
  target.innerHTML='<button class="backBtn" onclick="showStudentPlanSubjects(\''+type+'\')">↩ بازگشت به فهرست درس‌ها</button><h3 class="pl-subject-title">📚 طرح درس‌های '+esc(subject)+'</h3><div class="pl-glass-grid">'+rows.map(p=>'<button class="pl-glass" onclick="readSchoolPlan('+p.id+')"><span>📄</span><strong>'+esc(p.title)+'</strong><small>'+esc(p.school_year||"")+' '+esc(p.plan_date||"")+'</small></button>').join("")+'</div>';
  scrollToPortalSection()
