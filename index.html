@@ -501,7 +501,50 @@ setTimeout(restoreTeacherSession,0);
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(document));else scan(document);
  new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true});
 })();
-</script><script src="grade2-games.js?v=14"></script><script src="grade2-learning.js?v=1796922604000"></script></body></html>
+</script><script src="grade2-games.js?v=14"></script><script src="grade2-learning.js?v=1796922604000"></script><script>
+/* ناوبری یکپارچه: دکمه بازگشت در صفحات اصلی و زیربخش‌های پویا */
+(function(){
+ if(window.__universalBackButtonsReady)return;window.__universalBackButtonsReady=true;
+ const style=document.createElement("style");
+ style.textContent=".universal-back{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 18px!important;padding:11px 16px!important;min-height:46px!important;border:1px solid #c8d8eb!important;border-radius:12px!important;background:linear-gradient(120deg,#eaf2ff,#f5f9ff)!important;color:#244b78!important;font-size:16px!important;font-weight:bold!important;box-shadow:0 3px 10px #244a7710!important}.universal-back:active{transform:translateY(1px)}";
+ document.head.appendChild(style);
+ function button(label,action,key){const b=document.createElement("button");b.type="button";b.className="universal-back";b.dataset.universalBack=key;b.textContent="⬅ "+label;b.addEventListener("click",action);return b}
+ function ensure(root,label,action,key){
+  if(!root||!root.isConnected||root.querySelector(":scope > [data-universal-back='"+key+"']"))return;
+  root.insertBefore(button(label,action,key),root.firstChild);
+ }
+ function studentMenu(){
+  const content=document.getElementById("portalContent"),menu=document.getElementById("portalMenu");
+  if(content){content.classList.add("hidden");content.innerHTML=""}
+  if(menu){menu.classList.remove("hidden");menu.scrollIntoView({behavior:"smooth",block:"start"})}
+ }
+ function teacherHome(){
+  const dashboard=document.querySelector("#teacherData .teacher-dashboard");
+  const first=dashboard?.querySelector(".teacher-nav button");
+  if(first){first.click();dashboard.scrollIntoView({behavior:"smooth",block:"start"})}
+  else{const data=document.getElementById("teacherData");if(data)data.classList.add("hidden");document.getElementById("teacher")?.scrollIntoView({behavior:"smooth",block:"start"})}
+ }
+ function scan(){
+  const content=document.getElementById("portalContent");
+  ensure(content,"بازگشت به بخش‌های پایه",studentMenu,"student-root");
+  const data=document.getElementById("teacherData");
+  ensure(data,"بازگشت به ابتدای پنل آموزگار",teacherHome,"teacher-root");
+  const screens=[["home","بازگشت به صفحه اصلی",()=>window.showPortal?.()],["lesson","بازگشت به صفحه اصلی",()=>window.showPortal?.()],["quiz","بازگشت به صفحه اصلی",()=>window.showPortal?.()],["result","بازگشت به صفحه اصلی",()=>window.showPortal?.()],["teacher","بازگشت به صفحه اصلی",()=>window.showPortal?.()]];
+  screens.forEach(([id,label,action])=>ensure(document.getElementById(id),label,action,"screen-"+id));
+  document.querySelectorAll("#teacherData .teacher-nav button.active").forEach(active=>{
+   const id=active.dataset.id,target=id?document.getElementById(id):null;
+   if(target)ensure(target,"بازگشت به بخش‌های پنل آموزگار",teacherHome,"teacher-panel-"+id);
+  });
+  document.querySelectorAll("#teacherData .teacher-subnav button.active").forEach(active=>{
+   const panel=active.closest(".teacher-panel,[id^='td-'],.post-manual-box")||active.parentElement?.parentElement;
+   if(panel)ensure(panel,"بازگشت به بخش قبلی",()=>{const nav=panel.closest("#teacherData")?.querySelector(".teacher-nav button.active");if(nav)nav.click();else teacherHome()},"teacher-subpanel-"+(active.dataset.mode||active.dataset.tab||"active"));
+  });
+ }
+ const observer=new MutationObserver(()=>{if(!window.__universalBackScanQueued){window.__universalBackScanQueued=true;requestAnimationFrame(()=>{window.__universalBackScanQueued=false;scan()})}});
+ function start(){scan();observer.observe(document.body,{childList:true,subtree:true});document.addEventListener("click",e=>{if(e.target.closest("#teacherData .teacher-nav button,#teacherData .teacher-subnav button"))setTimeout(scan,0)},true)}
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});else start();
+})();
+</script></body></html>
 <style>#portalMenu{scroll-margin-top:18px}</style>
 <style>
 .parent-message-form{display:grid;gap:10px;max-width:720px;margin:16px auto;padding:18px;background:#f7fbff;border:1px solid #d7e6f7;border-radius:16px}
