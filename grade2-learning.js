@@ -102,42 +102,56 @@ function home(box){styles();box.innerHTML='<div class="g2learn"><h2>📚 آمو�
 function dataFor(sub){if(sub==="persian")return (typeof grade2Persian!=="undefined"?grade2Persian:[]).map((x,i)=>({title:x[0],learn:x[1],practice:x[6],question:x[3],options:x[4],answer:x[5],skill:x[2],detail:persianStudy[i]||{words:[],spell:[],tasks:[]}}));return (sub==="math"?math:science).map(x=>({title:x[0],learn:x[1],practice:x[2],question:x[3],options:x[4],answer:x[5]}));}
 function openSubject(box,sub){activeSubject=sub;styles();if(sub==="quran"){quranHome(box);return;}const labels={persian:"فارسی",math:"ریاضی",science:"علوم تجربی"};const data=dataFor(sub);box.innerHTML='<div class="g2learn"><button class="backBtn" id="g2subback">⬅ بازگشت به کتاب‌ها</button><h2>'+labels[sub]+' پایه دوم</h2><p class="tipbox">هر درس را جداگانه باز کن و سه بخش آن را به‌ترتیب مطالعه و تمرین کن.</p><div class="lessonlist">'+data.map((x,i)=>'<button class="lessonbtn" data-lesson="'+i+'"><span class="lessonbtn-icon">📘</span><span><b>درس '+(i+1)+' : '+esc(x.title)+'</b><small>بخش‌ها: آموزش، تمرینات و نمونه‌سؤالات</small></span></button>').join("")+'</div><div id="g2OneLesson" class="lessonbody">برای شروع، یکی از درس‌ها را انتخاب کن.</div></div>';box.querySelector("#g2subback").onclick=()=>home(box);box.querySelectorAll("[data-lesson]").forEach(b=>b.onclick=()=>lesson(box,sub,Number(b.dataset.lesson)));}
 function buildQuestionBank(sub,i){
- const all=dataFor(sub),x=all[i],others=all.filter((_,j)=>j!==i);
- const distractors=others.map(o=>o.learn).filter(Boolean);
- const answerText=x.learn||x.practice||x.title;
- const bank=[];
- if(x.question&&x.options&&x.options.length){
-  bank.push({q:x.question,opts:x.options.slice(),a:Number(x.answer)||0});
+ const all=dataFor(sub),x=all[i];
+ if(sub==="persian"){
+  const d=x.detail||{words:[],spell:[]},bank=[];
+  const allWords=all.flatMap(z=>(z.detail&&z.detail.words)||[]);
+  const allSpell=all.flatMap(z=>(z.detail&&z.detail.spell)||[]);
+  const wrongMeanings=allWords.filter(w=>!d.words.some(v=>v[0]===w[0])).map(w=>w[1]);
+  const wrongSpell=allSpell.filter(w=>!d.spell.includes(w));
+  const shuffled=(arr,seed)=>{const z=arr.slice();for(let k=z.length-1;k>0;k--){const j=(seed*7+k*11)%(k+1);[z[k],z[j]]=[z[j],z[k]];}return z;};
+  d.words.slice(0,10).forEach((w,n)=>{
+   const wrong=[0,1,2].map(k=>wrongMeanings[(i*7+n*3+k*11)%wrongMeanings.length]||"معنی دیگری که با این واژه ارتباط ندارد.");
+   const opts=shuffled([w[1],...wrong],i+n+1);
+   bank.push({q:"معنی واژه‌ی «"+w[0]+"» کدام است؟",opts,a:opts.indexOf(w[1])});
+  });
+  d.spell.slice(0,10).forEach((word,n)=>{
+   const wrong=[0,1,2].map(k=>wrongSpell[(i*5+n*3+k*13)%wrongSpell.length]||"واژه‌ی دیگری از درس");
+   const opts=shuffled([word,...wrong],i+n+19);
+   bank.push({q:"کدام واژه در فهرست املایی درس «"+x.title+"» آمده است؟",opts,a:opts.indexOf(word)});
+  });
+  const concepts=[
+   {q:"موضوع اصلی درس «"+x.title+"» را کدام گزینه بهتر نشان می‌دهد؟",a:x.learn||x.title},
+   {q:"کدام نکته با مهارت‌های این درس ارتباط دارد؟",a:x.skill||x.learn||x.title},
+   {q:"برای پاسخ‌گویی به پرسش‌های این درس، کدام کار مناسب‌تر است؟",a:"متن درس را با دقّت بخوانیم و به مفهوم جمله‌ها توجه کنیم."},
+   {q:"پس از خواندن درس «"+x.title+"»، کدام کار به یادگیری بهتر کمک می‌کند؟",a:"واژه‌های تازه را مرور کنیم و مفهوم درس را با زبان خود توضیح دهیم."},
+   {q:"کدام گزینه بهترین روش مرور این درس است؟",a:"خواندن دوباره‌ی متن، مرور واژه‌ها و پاسخ دادن به پرسش‌های درک مطلب."}
+  ];
+  const distractors=all.filter((_,j)=>j!==i).map(z=>z.learn).filter(Boolean);
+  concepts.forEach((v,n)=>{
+   const wrong=[0,1,2].map(k=>distractors[(i+n*3+k*5)%distractors.length]||"این گزینه با موضوع درس ارتباط ندارد.");
+   const opts=shuffled([v.a,...wrong],i+n+31);
+   bank.push({q:v.q,opts,a:opts.indexOf(v.a)});
+  });
+  return bank.slice(0,25);
  }
- const stems=[
-  "کدام توضیح با موضوع «"+x.title+"» ارتباط دارد؟",
-  "اگر بخواهی درس «"+x.title+"» را برای دوستت توضیح بدهی، کدام نکته را می‌گویی؟",
-  "کدام جمله، مفهوم اصلی این درس را بیان می‌کند؟",
-  "برای یادآوری درس «"+x.title+"» کدام گزینه درست است؟",
-  "کدام گزینه را باید از این درس به خاطر بسپاری؟",
-  "کدام مطلب به آموزش امروز مربوط است؟",
-  "در مرور این درس، کدام پاسخ را انتخاب می‌کنی؟"
- ];
- for(let n=0;n<14;n++){
-  const wrong1=distractors[(i+n)%distractors.length]||"این مطلب به موضوع درس ارتباطی ندارد.";
-  const wrong2=distractors[(i+n+3)%distractors.length]||"این گزینه موضوع دیگری را توضیح می‌دهد.";
-  const opts=[answerText,wrong1,wrong2];
-  const shift=n%3;const shuffled=opts.slice(shift).concat(opts.slice(0,shift));
-  bank.push({q:stems[n%stems.length],opts:shuffled,a:shuffled.indexOf(answerText)});
- }
+ const others=all.filter((_,j)=>j!==i),distractors=others.map(o=>o.learn).filter(Boolean),answerText=x.learn||x.practice||x.title,bank=[];
+ if(x.question&&x.options&&x.options.length)bank.push({q:x.question,opts:x.options.slice(),a:Number(x.answer)||0});
+ const stems=["کدام توضیح با موضوع «"+x.title+"» ارتباط دارد؟","اگر بخواهی درس «"+x.title+"» را برای دوستت توضیح بدهی، کدام نکته را می‌گویی؟","کدام جمله، مفهوم اصلی این درس را بیان می‌کند؟","برای یادآوری درس «"+x.title+"» کدام گزینه درست است؟","کدام گزینه را باید از این درس به خاطر بسپاری؟","کدام مطلب به آموزش امروز مربوط است؟","در مرور این درس، کدام پاسخ را انتخاب می‌کنی؟"];
+ for(let n=0;n<14;n++){const w1=distractors[(i+n)%distractors.length]||"این مطلب به موضوع درس ارتباطی ندارد.",w2=distractors[(i+n+3)%distractors.length]||"این گزینه موضوع دیگری را توضیح می‌دهد.",opts=[answerText,w1,w2],shift=n%3,shuffledOpts=opts.slice(shift).concat(opts.slice(0,shift));bank.push({q:stems[n%stems.length],opts:shuffledOpts,a:shuffledOpts.indexOf(answerText)});}
  return bank.slice(0,15);
 }
 function renderInteractiveSet(body,sub,i,mode){
  const x=dataFor(sub)[i],bank=buildQuestionBank(sub,i);
  let index=0,score=0,answered=false;
- const count=mode==="practice"?5:15,items=bank.slice(0,count);
+ const count=sub==="persian"?25:15,items=bank.slice(0,count);
  function draw(){
   if(index>=items.length){
-   body.innerHTML='<div class="g2finish"><h3>🎉 پایان '+(mode==="practice"?"تمرین":"آزمون")+'</h3><p>پاسخ درست: <b>'+score+'</b> از '+items.length+'</p><p>'+ (score===items.length?"عالی بود! همه را درست پاسخ دادی.": "خوب تلاش کردی؛ آموزش را دوباره مرور کن و یک بار دیگر انجام بده.")+'</p><button id="g2Again">🔁 شروع دوباره</button></div>';
+   body.innerHTML='<div class="g2finish"><h3>🎉 پایان '+"آزمون"+'</h3><p>پاسخ درست: <b>'+score+'</b> از '+items.length+'</p><p>'+ (score===items.length?"عالی بود! همه را درست پاسخ دادی.": "خوب تلاش کردی؛ آموزش را دوباره مرور کن و یک بار دیگر انجام بده.")+'</p><button id="g2Again">🔁 شروع دوباره</button></div>';
    body.querySelector("#g2Again").onclick=()=>renderInteractiveSet(body,sub,i,mode);return;
   }
   const q=items[index];answered=false;
-  body.innerHTML='<div class="g2quizhead"><b>'+(mode==="practice"?"تمرین تعاملی":"نمونه‌سؤالات")+' درس '+(i+1)+'</b><span>سؤال '+(index+1)+' از '+items.length+'</span></div><div class="g2progress"><span style="width:'+((index)/items.length*100)+'%"></span></div><h3>'+esc(q.q)+'</h3><div class="g2answers">'+q.opts.map((o,j)=>'<button class="qopt" data-a="'+j+'">'+["الف","ب","پ","ت"][j]+' ـ '+esc(o)+'</button>').join("")+'</div><p id="g2fb" aria-live="polite"></p><button id="g2next" disabled>'+(index===items.length-1?"دیدن نتیجه":"سؤال بعدی")+' ➜</button>';
+  body.innerHTML='<div class="g2quizhead"><b>'+"نمونه‌سؤالات"+' درس '+(i+1)+'</b><span>سؤال '+(index+1)+' از '+items.length+'</span></div><div class="g2progress"><span style="width:'+((index)/items.length*100)+'%"></span></div><h3>'+esc(q.q)+'</h3><div class="g2answers">'+q.opts.map((o,j)=>'<button class="qopt" data-a="'+j+'">'+["الف","ب","پ","ت"][j]+' ـ '+esc(o)+'</button>').join("")+'</div><p id="g2fb" aria-live="polite"></p><button id="g2next" disabled>'+(index===items.length-1?"دیدن نتیجه":"سؤال بعدی")+' ➜</button>';
   body.querySelectorAll("[data-a]").forEach(btn=>btn.onclick=()=>{
    if(answered)return;answered=true;const ok=Number(btn.dataset.a)===q.a;if(ok)score++;
    body.querySelectorAll("[data-a]").forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("good");else if(j===Number(btn.dataset.a))b.classList.add("bad")});
@@ -150,7 +164,7 @@ function renderInteractiveSet(body,sub,i,mode){
 }
 function lesson(box,sub,i){
  activeLesson=i;const x=dataFor(sub)[i],p=box.querySelector("#g2OneLesson");
- p.innerHTML='<h2>درس '+(i+1)+' : '+esc(x.title)+'</h2><div class="tabs"><button class="active" data-tab="learn">📖 آموزش</button><button data-tab="practice">✍️ تمرینات تعاملی</button><button data-tab="quiz">🧠 ۱۵ نمونه‌سؤال</button></div><div id="g2TabBody"></div>';
+ p.innerHTML='<h2>درس '+(i+1)+' : '+esc(x.title)+'</h2><div class="tabs"><button class="active" data-tab="learn">📖 آموزش</button><button data-tab="quiz">🧠 ۲۵ نمونه‌سؤال</button></div><div id="g2TabBody"></div>';
  const body=p.querySelector("#g2TabBody");
 
  function showLearn(){
@@ -160,9 +174,7 @@ function lesson(box,sub,i){
    (x.skill?'<article class="surah"><b>۲. مهارت‌های زبانی و نکته‌های مهم</b><p>'+esc(x.skill)+'</p></article>':'')+
    '<article class="surah"><b>۳. معنی واژه‌های مهم درس</b>'+d.words.map(w=>'<p><b>'+esc(w[0])+'</b> : '+esc(w[1])+'</p>').join('')+'</article>'+
    '<article class="surah"><b>۴. کلمات مهم املایی</b><p>'+d.spell.map(w=>esc(w)).join(' ـ ')+'</p><small>این واژه‌ها برای تمرین نوشتن و دیکته انتخاب شده‌اند؛ برای املای دقیق، آن‌ها را با متن چاپی کتاب تطبیق بده.</small></article>'+
-   '<article class="surah"><b>۵. تمرین‌های نگارش و درک مطلب</b>'+d.tasks.map((t,j)=>'<p><b>تمرین '+(j+1)+' :</b> '+esc(t)+'</p>').join('')+'</article>'+
-   '<article class="surah"><b>۶. فعالیت تکمیلی</b><p>'+esc(x.practice||"نکته‌های مهم درس را در دفتر خود بنویس.")+'</p></article>'+
-   '<article class="surah"><b>۷. جمع‌بندی</b><p>معنی واژه‌ها را مرور کن، کلمات املایی را یک بار بنویس و سپس تمرین تعاملی و نمونه‌سؤال‌ها را انجام بده.</p></article>'+
+   '<article class="surah"><b>۷. جمع‌بندی</b><p>معنی واژه‌ها را مرور کن، کلمات املایی را یک بار بنویس و سپس نمونه‌سؤال‌ها را پاسخ بده.</p></article>'+
    '<button id="g2ReadLearn">🔊 شنیدن توضیح فارسی</button><p id="g2ReadStatus" class="muted"></p>';
   body.querySelector("#g2ReadLearn").onclick=()=>speak((x.learn||"")+". "+d.words.map(w=>w[0]+" یعنی "+w[1]).join(". "),body.querySelector("#g2ReadStatus"));
  }
@@ -170,7 +182,6 @@ function lesson(box,sub,i){
  p.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
   p.querySelectorAll("[data-tab]").forEach(t=>t.classList.toggle("active",t===b));
   if(b.dataset.tab==="learn")showLearn();
-  if(b.dataset.tab==="practice")renderInteractiveSet(body,sub,i,"practice");
   if(b.dataset.tab==="quiz")renderInteractiveSet(body,sub,i,"quiz");
  });
  p.scrollIntoView({behavior:"smooth",block:"start"});
