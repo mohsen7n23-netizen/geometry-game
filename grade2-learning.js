@@ -242,7 +242,7 @@ function lesson(box,sub,i){
   content+='<button id="g2ReadLearn">🔊 شنیدن توضیح فارسی</button><p id="g2ReadStatus" class="muted"></p>';
   body.innerHTML=content;
   body.querySelector("#g2ReadLearn").onclick=()=>speak((x.learn||"")+(sub==="persian"?(x.detail?.words||[]).map(w=>w[0]+" یعنی "+w[1]).join(". "):"")+(sub==="science"?(scienceExperiments[i]?.steps||""):""),body.querySelector("#g2ReadStatus"));
-   if(sub==="persian"){const card=body.querySelector('.persian-reading');if(card)playPersianReading(persianReadings[i]||x.learn||'',card);}
+   if(sub==="persian"){const card=body.querySelector('.persian-reading');if(card){const play=card.querySelector('.readingPlay');play.onclick=()=>playPersianReading(persianReadings[i]||x.learn||'',card);}}
  }
  showLearn();
  p.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{
