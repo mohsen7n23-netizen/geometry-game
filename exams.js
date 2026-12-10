@@ -23,7 +23,7 @@ async function resumeSavedExam(){
   if(r.error||!r.data){clearExamProgress();return}
   exam=r.data;
   if(!Array.isArray(exam.questions)||!exam.questions.length){clearExamProgress();return}
-  answers=Array.isArray(saved.answers)&&saved.answers.length===exam.questions.length?saved.answers.map(v=>Number.isInteger(v)&&v>=0&&v<exam.questions[0].options.length?v:null):Array(exam.questions.length).fill(null);
+  answers=Array.isArray(saved.answers)&&saved.answers.length===exam.questions.length?saved.answers.map((v,i)=>Number.isInteger(v)&&v>=0&&v<exam.questions[i].options.length?v:null):Array(exam.questions.length).fill(null);
   pos=Math.max(0,Math.min(exam.questions.length-1,Number(saved.pos)||0));
   name=String(saved.name||"");
   if([2,6].includes(Number(saved.grade)))selectedGrade=Number(saved.grade);
