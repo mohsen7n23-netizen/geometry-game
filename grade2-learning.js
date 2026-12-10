@@ -233,6 +233,68 @@ const quranWordMeanings=[
 [["التِّين","انجیر"],["الْإِنسَان","انسان"],["أَحْسَن","بهترین و نیکوترین"]],
 [["الْقَدْر","اندازه و ارزش"],["لَيْلَة","شب"],["سَلَام","سلامتی و آرامش"]]
 ];
-function quranHome(box){box.innerHTML='<div class="g2learn"><button class="backBtn" id="g2qback">⬅ بازگشت به کتاب‌ها</button><h2>📿 آموزش قرآن پایه دوم</h2><p class="tipbox">در این بخش، هر درس قرآن شامل نکته‌ی روخوانی، کلمات معنایی، پیام‌های قرآنی و سوره‌های کوتاه همراه با مفهوم ساده است. برای شنیدن تلاوت واقعی، از کتاب گویای رسمی رشد استفاده کن.</p><p><a href="'+audioUrl+'" target="_blank" rel="noopener">🔊 ورود به کتاب گویای آموزش قرآن دوم در پایگاه رشد</a></p><h3>📘 آموزش درس‌به‌درس قرآن دوم</h3><p class="muted">ترتیب زیر بر پایه‌ی سرفصل‌های ۱۴ درس کتاب تنظیم شده است. توضیحات، آموزشی و بازنویسی‌شده‌اند و متن کامل کتاب را بازنشر نمی‌کنند.</p>'+quranLessons.map((l,i)=>'<article class="surah"><b>'+esc(l[0])+'</b><p>'+esc(l[1])+'</p><b>کلمات معنایی</b>'+(quranWordMeanings[i]||[]).map(w=>'<p><b>'+esc(w[0])+'</b> : '+esc(w[1])+'</p>').join("")+'</article>').join("")+'<h3>🌱 پیام‌های قرآنی و توضیح ساده</h3>'+messages.map((m,i)=>'<article class="surah"><b>پیام '+(i+1)+' ـ '+esc(m[0])+'</b><p>'+esc(m[1])+'</p><small>فکر کن: امروز چگونه می‌توانی این پیام را در خانه یا مدرسه انجام دهی؟</small></article>').join("")+'<hr><h3>📖 سوره‌های کوتاه کتاب قرآن دوم</h3><p class="muted">فهرست سوره‌ها مطابق سرفصل‌های کتاب آموزش قرآن دوم است. این توضیحات جایگزین متن و تلاوت کتاب نیستند.</p>'+quran.map((s,i)=>'<article class="surah"><b>سوره '+(i+1)+' ـ '+esc(s[0])+'</b><p>'+esc(s[1])+'</p><button data-qread="'+i+'">🔊 شنیدن توضیح سوره</button><span class="muted" id="qstatus'+i+'"></span></article>').join("")+'<p class="tipbox">توجه: دکمه‌های صوتی داخل این صفحه توضیح فارسی را با صدای دستگاه می‌خوانند، نه تلاوت عربی قرآن. برای تلاوت، از کتاب گویای رسمی استفاده کن.</p></div>';box.querySelector("#g2qback").onclick=()=>home(box);box.querySelectorAll("[data-qread]").forEach(b=>b.onclick=()=>speak(quran[Number(b.dataset.qread)][1],box.querySelector("#qstatus"+b.dataset.qread)));}
+const quranSurahMap={2:[],3:[1],4:[114],5:[113],6:[112],7:[110],8:[108],9:[103],10:[105,107],11:[109],12:[94],13:[95],14:[97]};
+const quranSurahNames={1:"حمد",114:"ناس",113:"فلق",112:"توحید",110:"نصر",108:"کوثر",103:"عصر",105:"فیل",107:"ماعون",109:"کافرون",94:"شرح",95:"تین",97:"قدر"};
+const quranHifz=[
+["الف کوچک چه صدایی می‌دهد؟","سکون هنگام خواندن چه معنایی دارد؟","برای روخوانی درست به چه نشانه‌هایی دقت می‌کنیم؟"],
+["تشدید چه چیزی را در خواندن نشان می‌دهد؟","حروف در آغاز، میان و پایان کلمه چه تفاوتی می‌کنند؟","هنگام خواندن حرف مشدد به چه نکته‌ای توجه می‌کنیم؟"],
+["سوره‌ی حمد با چه عبارتی آغاز می‌شود؟","در سوره‌ی حمد از خدا چه می‌خواهیم؟","سوره‌ی حمد را از حفظ بخوان."],
+["در سوره‌ی ناس از چه کسی پناه می‌خواهیم؟","ناس به چه معناست؟","سوره‌ی ناس را از حفظ بخوان."],
+["فلق به چه معناست؟","در سوره‌ی فلق از چه چیزهایی به خدا پناه می‌بریم؟","سوره‌ی فلق را از حفظ بخوان."],
+["سوره‌ی توحید درباره‌ی چیست؟","اَحَد به چه معناست؟","سوره‌ی توحید را از حفظ بخوان."],
+["نصر به چه معناست؟","پس از یاری خداوند چه کاری شایسته است؟","سوره‌ی نصر را از حفظ بخوان."],
+["کوثر به چه معناست؟","در سوره‌ی کوثر به چه کارهایی سفارش شده است؟","سوره‌ی کوثر را از حفظ بخوان."],
+["عصر به چه معناست؟","چه کسانی از زیان دور می‌مانند؟","سفارش‌های مهم سوره‌ی عصر را نام ببر."],
+["اصحاب فیل چه کسانی بودند؟","خداوند چگونه خانه‌ی خود را حفظ کرد؟","سوره‌های فیل و ماعون را جداگانه بخوان."],
+["سوره‌ی کافرون درباره‌ی چیست؟","در این سوره بر چه چیزی پافشاری می‌شود؟","سوره‌ی کافرون را از حفظ بخوان."],
+["شرح به چه معناست؟","در سوره‌ی شرح پس از سختی چه وعده‌ای آمده است؟","سوره‌ی شرح را از حفظ بخوان."],
+["تین به چه معناست؟","در سوره‌ی تین به آفرینش انسان چگونه اشاره شده است؟","سوره‌ی تین را از حفظ بخوان."],
+["شب قدر چه ویژگی‌ای دارد؟","در سوره‌ی قدر فرشتگان در چه شبی فرود می‌آیند؟","سوره‌ی قدر را از حفظ بخوان."]
+];
+const quranArabicWords={
+1:[["الْحَمْدُ","ستایش و سپاس"],["رَبِّ","پروردگار"],["الْعَالَمِينَ","جهانیان"],["الرَّحْمَٰن","بخشاینده"],["الرَّحِيم","مهربان"],["الدِّين","روز جزا"],["نَعْبُدُ","می‌پرستیم"],["نَسْتَعِينُ","یاری می‌جوییم"],["اهْدِنَا","ما را هدایت کن"]],
+114:[["قُلْ","بگو"],["أَعُوذُ","پناه می‌برم"],["رَبِّ","پروردگار"],["النَّاس","مردم"],["مَلِك","فرمانروا"],["إِلَٰه","معبود"],["الْوَسْوَاس","وسوسه‌گر"],["الْخَنَّاس","پنهان‌شونده"]],
+113:[["الْفَلَق","سپیده‌دم"],["غَاسِق","تاریکی شب"],["حَاسِد","حسود"],["حَسَد","حسادت"],["النَّفَّاثَات","دمندگان"]],
+112:[["أَحَد","یگانه"],["الصَّمَد","بی‌نیاز"],["يَلِدْ","بزاید"],["يُولَدْ","زاده شود"],["كُفُوًا","همتا"]],
+110:[["نَصْر","یاری"],["فَتْح","پیروزی"],["أَفْوَاجًا","گروه‌گروه"],["سَبِّحْ","تسبیح بگو"],["اسْتَغْفِرْ","آمرزش بخواه"]],
+108:[["الْكَوْثَر","خیر و نعمت فراوان"],["أَعْطَيْنَاكَ","به تو عطا کردیم"],["فَصَلِّ","پس نماز بخوان"],["انْحَرْ","قربانی کن"]],
+103:[["الْعَصْر","زمان"],["خُسْر","زیان"],["آمَنُوا","ایمان آوردند"],["الصَّالِحَات","کارهای شایسته"],["الْحَقّ","حق"],["الصَّبْر","شکیبایی"]],
+105:[["أَصْحَابُ الْفِيل","یاران فیل"],["كَيْد","نقشه"],["أَبَابِيل","گروه‌هایی از پرندگان"],["حِجَارَة","سنگ‌ها"],["سِجِّيل","گل سخت‌شده"]],
+107:[["الْيَتِيم","یتیم"],["الْمِسْكِين","نیازمند"],["سَاهُونَ","بی‌توجه"],["الْمَاعُون","کمک‌های کوچک"]],
+109:[["الْكَافِرُون","کافران"],["أَعْبُدُ","می‌پرستم"],["تَعْبُدُونَ","می‌پرستید"],["دِينُكُمْ","آیین شما"]],
+94:[["نَشْرَحْ","گشاده کنیم"],["صَدْرَكَ","سینه‌ات"],["وِزْرَكَ","بار سنگینت"],["عُسْر","سختی"],["يُسْر","آسانی"]],
+95:[["التِّين","انجیر"],["الزَّيْتُون","زیتون"],["الْبَلَد","شهر"],["أَحْسَن","بهترین"],["أَجْر","پاداش"]],
+97:[["الْقَدْر","اندازه و ارزش"],["أَنْزَلْنَاهُ","آن را نازل کردیم"],["لَيْلَة","شب"],["خَيْر","بهتر"],["الرُّوح","روح"],["سَلَام","سلامتی"]]
+};
+async function loadQuranTextAndAudio(no,card){
+ const status=card.querySelector(".q-audio-status"),textBox=card.querySelector(".q-arabic-text"),audio=card.querySelector("audio"),button=card.querySelector(".q-play");
+ try{
+  const response=await fetch("https://api.alquran.cloud/v1/surah/"+no+"/ar.alafasy");
+  if(!response.ok)throw new Error("اتصال به منبع متن و تلاوت برقرار نشد.");
+  const data=await response.json(),ayahs=data?.data?.ayahs||[];
+  if(!ayahs.length)throw new Error("متن سوره دریافت نشد.");
+  textBox.innerHTML=ayahs.map((a,i)=>'<span class="q-ayah">'+esc(a.text)+' <small>۞ '+(i+1)+'</small></span>').join(" ");
+  let index=0,stop=false;
+  const play=()=>{if(index>=ayahs.length){button.textContent="▶️ پخش دوباره";status.textContent="تلاوت سوره تمام شد.";return;}audio.src=ayahs[index].audio;status.textContent="پخش آیه "+(index+1)+" از "+ayahs.length;audio.play().catch(()=>status.textContent="برای پخش، دوباره دکمه را لمس کن.");};
+  audio.onended=()=>{index++;if(!stop)play();};
+  button.disabled=false;button.onclick=()=>{if(!audio.paused){stop=true;audio.pause();button.textContent="▶️ ادامه";status.textContent="تلاوت متوقف شد.";}else{stop=false;if(index>=ayahs.length)index=0;button.textContent="⏸ توقف";play();}};
+  status.textContent="متن کامل آماده است؛ برای شنیدن تلاوت روی پخش بزن.";
+ }catch(e){status.textContent=(e.message||"خطا در دریافت متن و صوت.")+" اینترنت را بررسی کن.";button.disabled=true;}
+}
+function quranHome(box){
+ box.innerHTML='<div class="g2learn"><button class="backBtn" id="g2qback">⬅ بازگشت به کتاب‌ها</button><h2>📿 آموزش قرآن پایه دوم</h2><p class="tipbox">هر درس جداگانه است: آموزش روخوانی، معنی واژه‌های همان درس، پرسش‌های حفظ و متن کامل سوره با تلاوت صوتی.</p><div class="lessonlist">'+quranLessons.map((l,i)=>'<button class="lessonbtn" data-qlesson="'+i+'"><span>📘</span><span><b>'+esc(l[0])+'</b><small>آموزش، معنی کلمات و پرسش‌های حفظ</small></span></button>').join("")+'</div><div id="quranLessonDetail" class="lessonbody">برای شروع یکی از درس‌ها را انتخاب کن.</div><h3>🌱 پیام‌های قرآنی</h3>'+messages.map((m,i)=>'<article class="surah"><b>پیام '+(i+1)+' ـ '+esc(m[0])+'</b><p>'+esc(m[1])+'</p></article>').join("")+'</div>';
+ box.querySelector("#g2qback").onclick=()=>home(box);
+ box.querySelectorAll("[data-qlesson]").forEach(b=>b.onclick=()=>renderQuranLesson(box,Number(b.dataset.qlesson)));
+}
+function renderQuranLesson(box,index){
+ const detail=box.querySelector("#quranLessonDetail"),l=quranLessons[index],surahs=quranSurahMap[index+1]||[];
+ const words=surahs.flatMap(n=>quranArabicWords[n]||[]);
+ const fallback=quranWordMeanings[Math.max(0,index-2)]||[];
+ const selected=words.length?words:fallback;
+ detail.innerHTML='<button class="backBtn" id="quranBackLessons">⬅ فهرست درس‌ها</button><h2>'+esc(l[0])+'</h2><h3>📖 آموزش و نکته‌های روخوانی</h3><p>'+esc(l[1])+'</p><h3>📝 معنی کلمات این درس</h3>'+(selected.length?selected.map(w=>'<p><b>'+esc(w[0])+'</b> : '+esc(w[1])+'</p>').join(""):'<p>این درس بر نشانه‌های روخوانی تمرکز دارد؛ واژه‌ها را هنگام تمرین از روی کتاب با آموزگار مرور کن.</p>')+'<h3>🧠 پرسش‌های حفظ و یادآوری</h3><ol>'+quranHifz[index].map(q=>'<li style="margin:8px 0">'+esc(q)+'</li>').join("")+'</ol>'+(surahs.length?'<h3>📜 متن کامل سوره و تلاوت قرآن</h3>'+surahs.map(n=>'<article class="surah quran-surah" data-surah="'+n+'"><h3>سوره '+esc(quranSurahNames[n])+'</h3><div class="arabic q-arabic-text" dir="rtl">در حال دریافت متن دقیق قرآن…</div><button class="q-play" disabled>▶️ پخش تلاوت قرآن</button><audio preload="none"></audio><p class="muted q-audio-status">در حال آماده‌سازی متن و صوت…</p></article>').join(""):'<p class="tipbox">این دو درس بر نشانه‌ها و قواعد روخوانی تمرکز دارند و سوره‌ی مستقل برای حفظ ندارند.</p>');
+ detail.querySelector("#quranBackLessons").onclick=()=>{detail.innerHTML="برای شروع یکی از درس‌ها را انتخاب کن.";box.querySelector(".lessonlist").scrollIntoView({behavior:"smooth",block:"start"});};
+ detail.querySelectorAll("[data-surah]").forEach(card=>loadQuranTextAndAudio(Number(card.dataset.surah),card));
+ detail.scrollIntoView({behavior:"smooth",block:"start"});
+}
 window.renderGrade2Learning=home;
 })();
