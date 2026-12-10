@@ -239,7 +239,7 @@ function openHomeworkFolder(date){
 async function loadPosts(type,box){
  const target=box.querySelector("#postList");if(!target)return;
  if(!db){target.textContent="اتصال سامانه برقرار نیست.";return}
- let query=db.from("school_posts").select("id,grade,post_type,subject,title,content,created_at,due_date").eq("grade",selectedGrade).eq("post_type",type);
+ let query=db.from("school_posts").select("*").eq("grade",selectedGrade).eq("post_type",type);
  const {data,error}=await (type==="homework"?query.order("due_date",{ascending:true,nullsFirst:false}).order("created_at",{ascending:false}):query.order("created_at",{ascending:false}));
  if(error){target.textContent="دریافت اطلاعات انجام نشد. آموزگار باید جدول‌های سامانه را راه‌اندازی کند.";return}
  if(!data.length){target.textContent=type==="lesson"?"هنوز آموزشی برای این پایه ثبت نشده است. آموزگار می‌تواند از پنل خود کتاب و درس‌ها را اضافه کند.":"هنوز موردی برای این پایه ثبت نشده است.";return}
@@ -337,8 +337,8 @@ function renderTeacherPosts(){
 async function loadTeacherPosts(){
  const area=$("teacherPosts");if(!db){area.textContent="اتصال برقرار نیست.";return}
  area.textContent="در حال دریافت همه‌ی محتواهای منتشرشده از تمام پایه‌ها...";
- const {data,error}=await db.from("school_posts").select("id,grade,post_type,subject,title,content,created_at,due_date").order("created_at",{ascending:false});
- if(error){area.textContent="دریافت محتوا ناموفق بود؛ دسترسی حساب آموزگار یا اتصال پایگاه داده را بررسی کن.";return}
+ const {data,error}=await db.from("school_posts").select("*").order("created_at",{ascending:false});
+ if(error){console.error("loadTeacherPosts:",error);area.innerHTML="<p style=\"color:#b42318\">خطا در دریافت محتوا: "+escapeHtml(error.message||error.details||"خطای نامشخص")+"<br>کد: "+escapeHtml(error.code||"-")+"</p>";return}
  teacherPostsCache=data||[];
  renderTeacherPosts();
 }
@@ -426,7 +426,7 @@ async function restoreTeacherSession(){
 }
 show("portal");
 setTimeout(restoreTeacherSession,0);
-</script><script src="exams.js?v=17"></script><script src="plans.js?v=19"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=70"></script><script id="jalaliCalendarPatch">
+</script><script src="exams.js?v=17"></script><script src="plans.js?v=19"></script><script src="admin-enhance.js?v=55"></script><script src="teacher-dashboard.js?v=70"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
  const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
