@@ -115,10 +115,11 @@ function buildQuestionBank(sub,i){
    const opts=shuffled([w[1],...wrong],i+n+1);
    bank.push({q:"معنی واژه‌ی «"+w[0]+"» کدام است؟",opts,a:opts.indexOf(w[1])});
   });
+  const spellPrompts=["کدام واژه از نظر املایی در این درس آمده است؟","در فهرست املای درس، کدام واژه را می‌بینی؟","کدام گزینه یکی از واژه‌های املایی این درس است؟","واژه‌ی درستِ موجود در درس را پیدا کن.","کدام کلمه برای دیکته‌ی این درس انتخاب شده است؟","کدام واژه را باید در تمرین املای این درس مرور کنی؟","کدام کلمه در واژه‌های مهم درس قرار دارد؟","کدام گزینه از کلمات املایی درس است؟","کدام واژه را می‌توانی در فهرست املای درس پیدا کنی؟","کدام کلمه از واژه‌های منتخب این درس است؟"];
   d.spell.slice(0,10).forEach((word,n)=>{
    const wrong=[0,1,2].map(k=>wrongSpell[(i*5+n*3+k*13)%wrongSpell.length]||"واژه‌ی دیگری از درس");
    const opts=shuffled([word,...wrong],i+n+19);
-   bank.push({q:"کدام واژه در فهرست املایی درس «"+x.title+"» آمده است؟",opts,a:opts.indexOf(word)});
+   bank.push({q:spellPrompts[n]+" («"+x.title+"»)",opts,a:opts.indexOf(word)});
   });
   const concepts=[
    {q:"موضوع اصلی درس «"+x.title+"» را کدام گزینه بهتر نشان می‌دهد؟",a:x.learn||x.title},
