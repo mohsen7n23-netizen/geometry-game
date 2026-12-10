@@ -135,9 +135,9 @@ let li=0,qs=[],qi=0,correct=0,chosen=false;const $=x=>document.getElementById(x)
 function lesson(){show("lesson");let a=L[li];$("count").textContent="آموزش "+(li+1)+" از "+L.length;$("visual").innerHTML=draw();$("title").textContent=a[0];$("desc").textContent=a[1];let facts=[["تعداد ضلع",["—","۴","۴","۳","۰","۴","۵","۶","—","—"][li]],["تعداد گوشه",["—","۴","۴","۳","۰","۴","۵","۶","—","—"][li]]];$("facts").innerHTML=facts.map(x=>'<span class="fact">'+x[0]+": "+x[1]+'</span>').join("");$("tip").textContent="⭐ نکته: "+a[2];$("next").textContent=li===L.length-1?"شروع آزمون":"بعدی"}function move(d){if(d===1&&li===L.length-1){quiz();return}li+=d;lesson()}function quiz(){qs=[...B].sort(()=>Math.random()-.5).slice(0,10);qi=0;correct=0;question()}function question(){show("quiz");chosen=false;$("qcount").textContent="سؤال "+(qi+1)+" از ۱۰";$("q").textContent=qs[qi][0];$("feedback").textContent="";$("nextq").disabled=true;$("nextq").textContent=qi===9?"دیدن کارنامه":"سؤال بعدی";$("opts").innerHTML="";qs[qi][1].forEach((v,i)=>{let b=document.createElement("button");b.className="opt";b.textContent=(i+1)+" ـ "+v;b.onclick=()=>answer(i,b);$("opts").appendChild(b)})}function answer(i,b){if(chosen)return;chosen=true;let q=qs[qi];if(i===q[2])correct++;[...$("opts").children].forEach((x,j)=>{x.disabled=true;if(j===q[2])x.style.background="#c9f4dc";if(j===i&&i!==q[2])x.style.background="#ffdce2"});$("feedback").textContent=i===q[2]?"آفرین! پاسخ درست است.":"پاسخ درست: "+q[1][q[2]];$("nextq").disabled=false}function advance(){if(qi>=9){finish();return}qi++;question()}async function finish(){show("result");$("who").textContent=$("name").value;$("score").textContent=(correct*2)+" از ۲۰";$("stats").innerHTML="عنوان: بازی اشکال هندسی<br>تاریخ آزمون: "+new Date().toLocaleDateString("fa-IR")+"<br>پاسخ صحیح: "+correct+" | پاسخ نادرست: "+(10-correct);const status=document.createElement("p");status.id="saveStatus";status.textContent="در حال ثبت کارنامه...";$("result").appendChild(status);try{if(!db)throw new Error("اتصال پایگاه داده هنوز تنظیم نشده است.");const {error}=await db.from("geometry_results").insert({student_name:$("name").value.trim(),exam_title:"بازی اشکال هندسی",score:correct*2,correct_answers:correct,wrong_answers:10-correct});if(error)throw error;status.textContent="✅ کارنامه با موفقیت ثبت شد."}catch(e){status.textContent="⚠️ کارنامه نمایش داده شد، اما ثبت آنلاین انجام نشد. اتصال سامانه هنوز کامل نشده است."}} 
 
 
-let selectedGrade=2;
+let selectedGrade=(()=>{try{const n=Number(localStorage.getItem('school_selected_grade'));return [2,6].includes(n)?n:2}catch(_){return 2}})();
 function gradeName(g){return ["اول","دوم","سوم","چهارم","پنجم","ششم"][g-1]}
-function chooseGrade(g){selectedGrade=g;const welcome=document.querySelector(".portal-welcome");if(welcome)welcome.classList.add("hidden");$("portalMenu").classList.remove("hidden");$("gradeTitle").textContent="بخش‌های پایه "+gradeName(g);$("portalContent").classList.remove("hidden");$("portalContent").innerHTML='<p class="muted">یکی از بخش‌های آموزشی را انتخاب کن.</p>';let change=$("changeGradeBtn");if(!change){change=document.createElement("button");change.id="changeGradeBtn";change.type="button";change.className="backBtn";change.textContent="↩ تغییر پایه";change.onclick=()=>{if(welcome)welcome.classList.remove("hidden");$("portalMenu").classList.add("hidden");$("portalContent").classList.add("hidden");$("portalContent").innerHTML="";};$("portalMenu").insertBefore(change,$("portalMenu").firstChild);}if(change)change.style.display="inline-flex";requestAnimationFrame(()=>{$("portalMenu").scrollIntoView({behavior:"smooth",block:"start"});});}
+function chooseGrade(g){selectedGrade=g;try{localStorage.setItem('school_selected_grade',String(g))}catch(_){}const welcome=document.querySelector(".portal-welcome");if(welcome)welcome.classList.add("hidden");$("portalMenu").classList.remove("hidden");$("gradeTitle").textContent="بخش‌های پایه "+gradeName(g);$("portalContent").classList.remove("hidden");$("portalContent").innerHTML='<p class="muted">یکی از بخش‌های آموزشی را انتخاب کن.</p>';let change=$("changeGradeBtn");if(!change){change=document.createElement("button");change.id="changeGradeBtn";change.type="button";change.className="backBtn";change.textContent="↩ تغییر پایه";change.onclick=()=>{if(welcome)welcome.classList.remove("hidden");$("portalMenu").classList.add("hidden");$("portalContent").classList.add("hidden");$("portalContent").innerHTML="";};$("portalMenu").insertBefore(change,$("portalMenu").firstChild);}if(change)change.style.display="inline-flex";requestAnimationFrame(()=>{$("portalMenu").scrollIntoView({behavior:"smooth",block:"start"});});}
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const baseLessons={
 1:[["فارسی","نشانه‌ها را با صدای بلند بخوان و برای هر نشانه یک واژه پیدا کن."],["ریاضی","عددهای ۱ تا ۲۰ را بشمار؛ هر عدد را با تعداد همان‌قدر مهره نشان بده."],["علوم","چیزهای زنده به آب، هوا و مراقبت نیاز دارند."] ],
@@ -397,7 +397,26 @@ async function deleteParentMessage(id){
  loadParentMessages();
 }
 async function teacherLogout(){if(db)await db.auth.signOut();$("teacherData").classList.add("hidden");$("teacherMsg").textContent="از پنل خارج شدی."}
+async function restoreTeacherSession(){
+ if(!db)return;
+ try{
+  const {data,error}=await db.auth.getSession();
+  if(error||!data?.session)return;
+  const {data:userData,error:userError}=await db.auth.getUser();
+  if(userError||!userData?.user){await db.auth.signOut();return}
+  $("portal")?.classList.add("hidden");
+  $("teacher")?.classList.remove("hidden");
+  $("teacherData")?.classList.remove("hidden");
+  if($("teacherMsg"))$("teacherMsg").textContent="نشست آموزگار فعال است؛ برای خروج از دکمه «خروج» استفاده کنید.";
+  window.setupExamAdmin?.();
+  window.setupPlanAdmin?.();
+  window.setupTeacherDashboard?.();
+  window.loadExamAdmin?.();
+  await Promise.allSettled([loadResults(),loadGradeGameResults(),loadTeacherPosts()]);
+ }catch(e){console.warn("Teacher session restore failed:",e)}
+}
 show("portal");
+setTimeout(restoreTeacherSession,0);
 </script><script src="exams.js?v=10"></script><script src="plans.js?v=8"></script><script src="admin-enhance.js?v=54"></script><script src="teacher-dashboard.js?v=66"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
