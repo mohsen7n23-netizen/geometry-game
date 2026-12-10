@@ -137,6 +137,8 @@ window.editSchoolPlan=id=>{const p=plans.find(x=>String(x.id)===String(id));if(!
 window.deleteSchoolPlan=async id=>{if(!confirm("این طرح درس حذف شود؟"))return;const r=await db.from("school_lesson_plans").delete().eq("id",id);$("paMsg").textContent=r.error?"حذف ناموفق بود.":"طرح درس حذف شد.";loadAdminPlans()};
 window.returnToStudentSections=function(){clearPlanAccess();const box=$("portalContent");box.innerHTML="";box.classList.add("hidden");const menu=$("portalMenu");menu?.scrollIntoView({behavior:"smooth",block:"start"})};
 let studentPlanCache={daily:[],monthly:[],yearly:[]},studentPlanCurrentType="daily",studentPlanCurrentSubject="";
+let studentPlanView="types";
+window.backStudentPage=function(){const box=$("portalContent");if(!box||box.classList.contains("hidden")||!hasPlanAccess())return false;if(studentPlanView==="detail"){openStudentPlanSubject(studentPlanCurrentType,encodeURIComponent(studentPlanCurrentSubject));return true}if(studentPlanView==="lessons"){showStudentPlanSubjects(studentPlanCurrentType);return true}if(studentPlanView==="subjects"){studentPlans(box);return true}return false};
 function normalizeStudentPlanType(value){
  const v=String(value??"").trim().toLowerCase();
  if(["monthly","month","ماهانه","طرح درس ماهانه"].includes(v))return "monthly";
@@ -144,6 +146,7 @@ function normalizeStudentPlanType(value){
  return "daily";
 }
 async function studentPlans(box){
+ studentPlanView="types";
  box.innerHTML='<button type="button" class="backBtn" onclick="returnToStudentSections()">⬅ بازگشت</button><div class="pl-head"><div class="pl-icon">📚</div><h2>طرح درس‌های پایه '+(selectedGrade===6?"ششم":"دوم")+'</h2><p>طرح‌های منتشرشده در سه دسته روزانه، ماهانه و سالانه مرتب شده‌اند.</p></div><div id="studentPlanTypeGrid" class="pl-grid">در حال دریافت همه طرح درس‌های منتشرشده...</div>';
  const target=$("studentPlanTypeGrid");
  if(!db){target.textContent="اتصال پایگاه داده برقرار نیست.";return}
@@ -155,6 +158,7 @@ async function studentPlans(box){
 }
 window.openStudentPlanType=async type=>{
  if(!["daily","monthly","yearly"].includes(type))return;
+ studentPlanView="subjects";
  const box=$("portalContent");
  box.innerHTML='<button class="backBtn" onclick="returnToStudentSections()">⬅ بازگشت</button><button class="backBtn" onclick="studentPlans(document.getElementById(\'portalContent\'))">⬅ بازگشت</button><h2>'+typeName(type)+'</h2><div id="studentPlanCards"></div>';
  const target=$("studentPlanCards");
@@ -163,7 +167,7 @@ window.openStudentPlanType=async type=>{
  window.showStudentPlanSubjects(type);
  scrollToPortalSection()
 };
-window.showStudentPlanSubjects=function(type){studentPlanCurrentType=type;studentPlanCurrentSubject="";
+window.showStudentPlanSubjects=function(type){studentPlanView="subjects";studentPlanCurrentType=type;studentPlanCurrentSubject="";
  const target=$("studentPlanCards");if(!target)return;
  const rows=studentPlanCache[type]||[];
  const grouped={};
@@ -171,7 +175,7 @@ window.showStudentPlanSubjects=function(type){studentPlanCurrentType=type;studen
  const names=Object.keys(grouped).sort((a,b)=>a.localeCompare(b,"fa"));
  target.innerHTML='<button type="button" class="backBtn" onclick="returnToStudentSections()">⬅ بازگشت</button><p class="pl-subject-intro">ابتدا درس موردنظر را انتخاب کن تا فقط طرح درس‌های همان درس نمایش داده شود.</p><div class="pl-glass-grid">'+names.map(subject=>'<button class="pl-glass pl-subject-card" onclick="openStudentPlanSubject(\''+type+'\',\''+encodeURIComponent(subject)+'\')"><span>📚</span><strong>طرح درس‌های '+esc(subject)+'</strong><small>'+grouped[subject].length+' طرح درس منتشرشده</small></button>').join("")+'</div>';
 };
-window.openStudentPlanSubject=function(type,encodedSubject){studentPlanCurrentType=type;studentPlanCurrentSubject=decodeURIComponent(encodedSubject);
+window.openStudentPlanSubject=function(type,encodedSubject){studentPlanView="lessons";studentPlanCurrentType=type;studentPlanCurrentSubject=decodeURIComponent(encodedSubject);
  const subject=decodeURIComponent(encodedSubject),target=$("studentPlanCards");
  const rows=(studentPlanCache[type]||[]).filter(p=>String(p.subject||"سایر درس‌ها")===subject).slice().sort((a,b)=>{
   const lessonNo=p=>{
@@ -261,7 +265,7 @@ window.downloadPlanPdf=async function(){
   alert("ساخت PDF ناموفق بود؛ فایل خراب دانلود نمی‌شود.\\n"+(error.message||"خطای نامشخص"));
  }finally{if(button){button.disabled=false;button.textContent="ذخیره طرح درس"}}
 };
-window.readSchoolPlan=async id=>{const box=$("portalContent");if(!hasPlanAccess()){planPasswordCard(box,"student");return}const r=await db.from("school_lesson_plans").select("*").eq("id",id).single();if(r.error){alert("طرح درس باز نشد.");return}const p=r.data;box.innerHTML='<button type="button" class="backBtn pl-screen-only" onclick="returnToStudentSections()">⬅ بازگشت</button><button type="button" class="pa-btn pl-screen-only" onclick="openStudentPlanSubject(\''+studentPlanCurrentType+'\',\''+encodeURIComponent(studentPlanCurrentSubject)+'\')">⬅ بازگشت'+esc(studentPlanCurrentSubject)+'</button><button id="plPdfButton" type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">ذخیره طرح درس</button><span id="plPdfStatus" class="pl-screen-only" role="status" style="display:inline-block;margin:6px;color:#24577f"></span><article class="pl-sheet"><header class="pl-school-header"><div class="pl-school-mark">✦</div><div><h2>مدرسه انقلاب پیری دن</h2><p>طرح درس آموزشی</p></div><div class="pl-school-mark">✦</div></header><div class="pl-doc-title"><h2>'+esc(p.title)+'</h2><div class="pl-meta-grid"><span>پایه: '+(p.grade===2?"دوم":"ششم")+'</span><span>درس: '+esc(p.subject)+'</span><span>نوع: '+typeName(p.plan_type)+'</span><span>سال تحصیلی: '+esc(p.school_year||"")+'</span><span>تاریخ اجرا: '+esc(p.plan_date||"—")+'</span><span>آموزگار: محسن آرامش</span></div></div><div class="pl-content">'+renderPlanContent(p.content)+'</div><footer class="pl-sign">آموزگار: محسن آرامش</footer></article>';scrollToPortalSection()};
+window.readSchoolPlan=async id=>{const box=$("portalContent");if(!hasPlanAccess()){planPasswordCard(box,"student");return}const r=await db.from("school_lesson_plans").select("*").eq("id",id).single();if(r.error){alert("طرح درس باز نشد.");return}const p=r.data;studentPlanView="detail";box.innerHTML='<button type="button" class="backBtn pl-screen-only" onclick="returnToStudentSections()">⬅ بازگشت</button><button type="button" class="pa-btn pl-screen-only" onclick="openStudentPlanSubject(\''+studentPlanCurrentType+'\',\''+encodeURIComponent(studentPlanCurrentSubject)+'\')">⬅ بازگشت'+esc(studentPlanCurrentSubject)+'</button><button id="plPdfButton" type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">ذخیره طرح درس</button><span id="plPdfStatus" class="pl-screen-only" role="status" style="display:inline-block;margin:6px;color:#24577f"></span><article class="pl-sheet"><header class="pl-school-header"><div class="pl-school-mark">✦</div><div><h2>مدرسه انقلاب پیری دن</h2><p>طرح درس آموزشی</p></div><div class="pl-school-mark">✦</div></header><div class="pl-doc-title"><h2>'+esc(p.title)+'</h2><div class="pl-meta-grid"><span>پایه: '+(p.grade===2?"دوم":"ششم")+'</span><span>درس: '+esc(p.subject)+'</span><span>نوع: '+typeName(p.plan_type)+'</span><span>سال تحصیلی: '+esc(p.school_year||"")+'</span><span>تاریخ اجرا: '+esc(p.plan_date||"—")+'</span><span>آموزگار: محسن آرامش</span></div></div><div class="pl-content">'+renderPlanContent(p.content)+'</div><footer class="pl-sign">آموزگار: محسن آرامش</footer></article>';scrollToPortalSection()};
 const original=window.openSection;if(original)window.openSection=function(which){if(which==="plans"){const box=$("portalContent");box.classList.remove("hidden");if(hasPlanAccess())studentPlans(box);else planPasswordCard(box,"student");scrollToPortalSection()}else original(which)};
 const login=window.teacherLogin;if(login)window.teacherLogin=async function(){await login();if(!$("teacherData").classList.contains("hidden"))loadAdminPlans()};
  const logout=window.teacherLogout;if(logout)window.teacherLogout=async function(){clearPlanAccess();await logout();if($("planAdmin"))$("planAdmin").style.display="";if($("planJsonPublisher"))$("planJsonPublisher").style.display="";if($("planPasswordManager"))$("planPasswordManager").style.display=""};
