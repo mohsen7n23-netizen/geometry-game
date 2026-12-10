@@ -96,16 +96,15 @@ async function publishPlanJson(){
 function fillSubjects(){const g=Number($("paGrade").value);$("paSubject").innerHTML=subjects[g].map(x=>'<option>'+esc(x)+'</option>').join("")}
 async function savePlan(){
  const msg=$("paMsg"),btn=$("paSave");
- const database=window.db;
- if(!database){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
+ if(typeof db==="undefined"||!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
  const row={grade:Number($("paGrade").value),plan_type:$("paType").value,subject:$("paSubject").value,title:$("paTitle").value.trim(),school_year:$("paYear").value.trim(),plan_date:$("paDate").value.trim(),content:$("paContent").value.trim()};
  if(!row.title||!row.content){msg.textContent="عنوان و متن طرح درس را کامل کن.";return}
  if(btn){btn.disabled=true;btn.textContent=editing?"در حال ذخیره ویرایش...":"در حال انتشار..."}
  msg.textContent="در حال ذخیره طرح درس...";
  try{
   const result=editing
-   ? await database.from("school_lesson_plans").update(row).eq("id",editing)
-   : await database.from("school_lesson_plans").insert(row);
+   ? await db.from("school_lesson_plans").update(row).eq("id",editing)
+   : await db.from("school_lesson_plans").insert(row);
   if(result.error)throw result.error;
   msg.textContent=editing?"✅ ویرایش طرح درس با موفقیت ذخیره شد.":"✅ طرح درس با موفقیت منتشر شد.";
   resetForm();
