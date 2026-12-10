@@ -9,7 +9,41 @@ function setup(){
  if(grid&&!$("plansMenu")){const b=document.createElement("button");b.id="plansMenu";b.innerHTML='<span class="menu-icon">🧑‍🏫</span>طرح درس‌ها';b.onclick=()=>openSection("plans");const games=grid.querySelector('button[onclick*="games"]');if(games)grid.insertBefore(b,games);else grid.appendChild(b)}
  const teacher=$("teacherData");
  if(teacher&&!$("planAdmin")){const s=document.createElement("section");s.id="planAdmin";s.innerHTML='<hr><h3>📚 مدیریت طرح درس‌ها</h3><p>طرح درس روزانه، ماهانه یا سالانه را برای پایه و درس موردنظر ثبت و منتشر کن.</p><select id="paGrade" class="pa-field"><option value="2">پایه دوم</option><option value="6">پایه ششم</option></select><select id="paType" class="pa-field"><option value="daily">طرح درس روزانه</option><option value="monthly">طرح درس ماهانه</option><option value="yearly">طرح درس سالانه</option></select><select id="paSubject" class="pa-field"></select><input id="paTitle" class="pa-field" placeholder="عنوان طرح درس"><input id="paYear" class="pa-field" placeholder="سال تحصیلی؛ مثال ۱۴۰۵-۱۴۰۶"><input id="paDate" class="pa-field" placeholder="تاریخ یا ماه اجرا (اختیاری)"><textarea id="paContent" class="pa-field" rows="9" placeholder="متن کامل طرح درس را اینجا بنویس..."></textarea><button id="paSave" class="pa-btn">انتشار طرح درس</button> <button id="paCancel" class="pa-btn" style="display:none;background:#64748b">لغو ویرایش</button><p id="paMsg"></p><h4>طرح درس‌های منتشرشده</h4><button class="pa-btn" id="paRefresh">به‌روزرسانی فهرست</button><div id="paList"></div>';teacher.appendChild(s);
+ const ready=document.createElement("section");ready.id="planJsonPublisher";ready.innerHTML='<hr><h3>⚡ انتشار مستقیم طرح درس با کد آماده</h3><p>کد JSON طرح درس را وارد کن؛ با زدن دکمه انتشار، مستقیم در بخش دانش‌آموزان پایه انتخاب‌شده ثبت می‌شود.</p><textarea id="paJsonCode" dir="ltr" spellcheck="false" rows="12" class="pa-field" placeholder="{&quot;grade&quot;:2,&quot;plan_type&quot;:&quot;daily&quot;,&quot;subject&quot;:&quot;فارسی&quot;,&quot;title&quot;:&quot;عنوان طرح درس&quot;,&quot;school_year&quot;:&quot;۱۴۰۵&quot;,&quot;plan_date&quot;:&quot;&quot;,&quot;content&quot;:&quot;متن کامل طرح درس&quot;}"></textarea><button type="button" class="pa-btn" id="paJsonPublish">انتشار مستقیم کد آماده</button><p id="paJsonMsg" aria-live="polite"></p>';
+ teacher.appendChild(ready);
+ $("paJsonPublish").onclick=publishPlanJson;
  $("paGrade").onchange=fillSubjects;$("paSave").onclick=savePlan;$("paCancel").onclick=resetForm;$("paRefresh").onclick=loadAdminPlans;fillSubjects()}
+}
+async function publishPlanJson(){
+ const msg=$("paJsonMsg"),btn=$("paJsonPublish");msg.textContent="";
+ if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
+ let parsed;
+ try{parsed=JSON.parse($("paJsonCode").value.trim())}catch(e){msg.textContent="ساختار JSON معتبر نیست؛ کد را کامل و بدون متن اضافه وارد کن.";return}
+ const items=Array.isArray(parsed)?parsed:(Array.isArray(parsed.plans)?parsed.plans:[parsed]);
+ if(!items.length){msg.textContent="هیچ طرح درسی در کد پیدا نشد.";return}
+ const rows=[];
+ for(let i=0;i<items.length;i++){
+  const p=items[i]||{};
+  const grade=Number(p.grade??p.base??2);
+  const plan_type=p.plan_type||p.type||"daily";
+  const subject=String(p.subject||"فارسی").trim();
+  const title=String(p.title||p.name||"").trim();
+  const school_year=String(p.school_year||p.year||"۱۴۰۵").trim();
+  const plan_date=String(p.plan_date||p.date||"").trim();
+  const content=String(p.content||p.text||"").trim();
+  if(![2,6].includes(grade)||!["daily","monthly","yearly"].includes(plan_type)||!subject||!title||!content){
+   msg.textContent="اطلاعات طرح شماره "+(i+1)+" ناقص یا نامعتبر است. پایه (۲ یا ۶)، نوع طرح، درس، عنوان و content را بررسی کن.";return
+  }
+  rows.push({grade,plan_type,subject,title,school_year,plan_date,content});
+ }
+ btn.disabled=true;btn.textContent="در حال انتشار...";
+ try{
+  const result=await db.from("school_lesson_plans").insert(rows);
+  if(result.error)throw result.error;
+  msg.textContent="✅ "+rows.length+" طرح درس با موفقیت منتشر شد و در بخش طرح درس‌های دانش‌آموزان قابل مشاهده است.";
+  loadAdminPlans();
+ }catch(e){msg.textContent="انتشار انجام نشد: "+(e.message||"خطای نامشخص")}
+ finally{btn.disabled=false;btn.textContent="انتشار مستقیم کد آماده"}
 }
 function fillSubjects(){const g=Number($("paGrade").value);$("paSubject").innerHTML=subjects[g].map(x=>'<option>'+esc(x)+'</option>').join("")}
 async function savePlan(){
