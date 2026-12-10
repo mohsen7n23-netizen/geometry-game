@@ -507,7 +507,7 @@ setTimeout(restoreTeacherSession,0);
  if(window.__universalBackButtonsReady)return;window.__universalBackButtonsReady=true;
  const style=document.createElement("style");
  style.textContent=".universal-back{display:flex!important;align-items:center;justify-content:center;gap:8px;width:100%;box-sizing:border-box;margin:8px 0 18px!important;padding:11px 16px!important;min-height:46px!important;border:1px solid #c8d8eb!important;border-radius:12px!important;background:linear-gradient(120deg,#eaf2ff,#f5f9ff)!important;color:#244b78!important;font-size:16px!important;font-weight:bold!important;box-shadow:0 3px 10px #244a7710!important}.universal-back:active{transform:translateY(1px)}";
- style.textContent += "#portalContent .backBtn,#portalContent .pl-screen-only.pa-btn[onclick*=openStudentPlanSubject]{display:none!important}#teacherData .universal-back:not(:first-child){display:none!important}";
+ style.textContent += "#portalContent .backBtn,#portalContent .pl-screen-only.pa-btn[onclick*=openStudentPlanSubject]{display:none!important}#teacherData .universal-back:not(#teacherData > .universal-back){display:none!important}";
  document.head.appendChild(style);
  function button(label,action,key){const b=document.createElement("button");b.type="button";b.className="universal-back";b.dataset.universalBack=key;b.textContent="⬅ "+label;b.addEventListener("click",action);return b}
  function ensure(root,label,action,key){
@@ -527,9 +527,9 @@ setTimeout(restoreTeacherSession,0);
  }
  function scan(){
   const content=document.getElementById("portalContent");
-  ensure(content,"بازگشت",()=>{if(window.backStudentPage&&window.backStudentPage())return;studentMenu()},"student-root");
+  ensure(content,"بازگشت",()=>{if(window.backStudentPage&&window.backStudentPage())return;const local=[...content.querySelectorAll("button")].find(b=>b!==content.querySelector(":scope > .universal-back")&&(/backBtn/.test(b.className)||/بازگشت/.test(b.textContent)));if(local){local.click();return}studentMenu()},"student-root");
   const data=document.getElementById("teacherData");
-  ensure(data,"بازگشت",teacherHome,"teacher-root");
+  ensure(data,"بازگشت",()=>{const local=[...data.querySelectorAll(".universal-back")].find(b=>b!==data.querySelector(":scope > .universal-back")&&b.offsetParent!==null);if(local){local.click();return}teacherHome()},"teacher-root");
   const screens=[["home","بازگشت",()=>window.showPortal?.()],["lesson","بازگشت",()=>window.showPortal?.()],["quiz","بازگشت",()=>window.showPortal?.()],["result","بازگشت",()=>window.showPortal?.()],["teacher","بازگشت",()=>window.showPortal?.()]];
   screens.forEach(([id,label,action])=>ensure(document.getElementById(id),label,action,"screen-"+id));
   document.querySelectorAll("#teacherData .teacher-nav button.active").forEach(active=>{
