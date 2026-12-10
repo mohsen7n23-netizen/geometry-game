@@ -72,48 +72,61 @@ function renderPlanContent(raw){
   out.push('<p class="pl-paragraph">'+esc(line)+'</p>');i++
  }return out.join("");
 }
-window.loadPlanPdfLibrary=function(){
- if(window.html2pdf)return Promise.resolve(window.html2pdf);
+window.loadPlanPdfLibrary=async function(){
+ if(window.html2canvas&&window.jspdf?.jsPDF)return {html2canvas:window.html2canvas,jsPDF:window.jspdf.jsPDF};
  if(window._planPdfLibPromise)return window._planPdfLibPromise;
- window._planPdfLibPromise=new Promise((resolve,reject)=>{
-  const script=document.createElement("script");
-  script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";
-  script.onload=()=>window.html2pdf?resolve(window.html2pdf):reject(new Error("ابزار ساخت PDF بارگذاری نشد."));
-  script.onerror=()=>reject(new Error("بارگذاری ابزار PDF ناموفق بود؛ اتصال اینترنت را بررسی کن."));
-  document.head.appendChild(script);
- });
+ window._planPdfLibPromise=(async()=>{
+  const load=(src,test)=>new Promise((resolve,reject)=>{
+   if(test()){resolve();return}
+   const script=document.createElement("script");script.src=src;script.async=true;
+   script.onload=()=>test()?resolve():reject(new Error("کتابخانه PDF به‌درستی بارگذاری نشد."));
+   script.onerror=()=>reject(new Error("بارگذاری ابزار PDF ناموفق بود؛ اینترنت را بررسی کن."));
+   document.head.appendChild(script);
+  });
+  await load("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",()=>!!window.html2canvas);
+  await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",()=>!!window.jspdf?.jsPDF);
+  return {html2canvas:window.html2canvas,jsPDF:window.jspdf.jsPDF};
+ })();
  return window._planPdfLibPromise;
 };
 window.downloadPlanPdf=async function(){
  const sheet=document.querySelector("#portalContent .pl-sheet");
- const button=document.getElementById("plPdfButton");
- const status=document.getElementById("plPdfStatus");
+ const button=document.getElementById("plPdfButton"),status=document.getElementById("plPdfStatus");
  if(!sheet){alert("ابتدا طرح درس را باز کن.");return}
- if(button){button.disabled=true;button.textContent="⏳ در حال آماده‌سازی PDF..."}
- if(status)status.textContent="در حال ساخت فایل PDF؛ صفحه را نبند.";
- let objectUrl=null;
+ if(button){button.disabled=true;button.textContent="⏳ در حال ساخت فایل..."}
+ if(status)status.textContent="در حال آماده‌سازی نسخه PDF؛ لطفاً صفحه را نبند.";
  try{
-  const html2pdf=await window.loadPlanPdfLibrary();
-  const title=(sheet.querySelector(".pl-doc-title h2")?.innerText||"طرح-درس").trim().replace(/[\\\\/:*?"<>|]/g,"-").replace(/\\s+/g,"-").slice(0,65)||"tarh-dars";
-  const options={margin:[10,10,12,10],image:{type:"jpeg",quality:0.94},html2canvas:{scale:1.35,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false,scrollX:0,scrollY:0,windowWidth:794},jsPDF:{unit:"mm",format:"a4",orientation:"portrait",compress:true},pagebreak:{mode:["css","legacy"],avoid:["tr",".pl-doc-title",".pl-section-title","thead"]}};
-  const blob=await html2pdf().set(options).from(sheet).outputPdf("blob");
-  if(!blob||blob.size<1200)throw new Error("فایل PDF ناقص ساخته شد؛ حجم فایل غیرعادی است.");
-  const header=new Uint8Array(await blob.slice(0,5).arrayBuffer());
-  if(String.fromCharCode(...header)!=="%PDF-")throw new Error("خروجی معتبر PDF نیست؛ دانلود فایل خراب متوقف شد.");
-  const pdfBlob=blob.type==="application/pdf"?blob:new Blob([blob],{type:"application/pdf"});
-  objectUrl=URL.createObjectURL(pdfBlob);
-  const link=document.createElement("a");link.href=objectUrl;link.download=title+".pdf";link.style.display="none";
-  document.body.appendChild(link);link.click();link.remove();
-  if(status)status.textContent="فایل PDF معتبر ساخته شد؛ آن را در پوشه دانلودها یا فایل‌های دستگاه پیدا کن.";
-  setTimeout(()=>{if(objectUrl)URL.revokeObjectURL(objectUrl)},120000);
+  const libs=await window.loadPlanPdfLibrary();
+  const title=(sheet.querySelector(".pl-doc-title h2")?.innerText||"طرح-درس").trim().replace(/[\\/:*?"<>|]/g,"-").replace(/\\s+/g,"-").slice(0,65)||"tarh-dars";
+  const canvas=await libs.html2canvas(sheet,{scale:1.6,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:Math.max(sheet.scrollWidth,794),scrollX:0,scrollY:0});
+  if(!canvas||canvas.width<300||canvas.height<300)throw new Error("تصویر صفحه برای ساخت PDF کامل نیست.");
+  const pdf=new libs.jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
+  const pageW=190,pageH=277,pxPerMm=canvas.width/pageW,chunkH=Math.floor(pageH*pxPerMm);
+  let y=0,page=0;
+  while(y<canvas.height){
+   const h=Math.min(chunkH,canvas.height-y);
+   const part=document.createElement("canvas");part.width=canvas.width;part.height=h;
+   const ctx=part.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,part.width,part.height);
+   ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
+   const image=part.toDataURL("image/jpeg",0.94);
+   if(page>0)pdf.addPage("a4","portrait");
+   pdf.addImage(image,"JPEG",10,10,pageW,h/pxPerMm,undefined,"FAST");
+   y+=h;page++;
+   part.width=1;part.height=1;
+  }
+  const blob=pdf.output("blob");
+  if(!blob||blob.size<2000)throw new Error("فایل PDF خروجی ناقص است و ذخیره نشد.");
+  const head=new Uint8Array(await blob.slice(0,5).arrayBuffer());
+  if(String.fromCharCode(...head)!=="%PDF-")throw new Error("ساختار فایل PDF معتبر نیست.");
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=title+".pdf";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  if(status)status.textContent="PDF ساخته شد؛ فایل را در پوشه دانلودها باز کن.";
  }catch(error){
-  if(objectUrl)URL.revokeObjectURL(objectUrl);
-  console.error("PDF export error:",error);
-  if(status)status.textContent="ساخت PDF ناموفق بود: "+(error.message||"خطای ناشناخته");
-  alert("فایل PDF معتبر ساخته نشد؛ فایل خراب دانلود نمی‌شود.\n"+(error.message||"خطای ناشناخته"));
- }finally{
-  if(button){button.disabled=false;button.textContent="ذخیره طرح درس"}
- }
+  console.error("PDF generation error:",error);
+  if(status)status.textContent="ساخت PDF انجام نشد: "+(error.message||"خطای نامشخص");
+  alert("ساخت PDF ناموفق بود؛ فایل خراب دانلود نمی‌شود.\\n"+(error.message||"خطای نامشخص"));
+ }finally{if(button){button.disabled=false;button.textContent="ذخیره طرح درس"}}
 };
 window.readSchoolPlan=async id=>{const box=$("portalContent"),r=await db.from("school_lesson_plans").select("*").eq("id",id).single();if(r.error){alert("طرح درس باز نشد.");return}const p=r.data;box.innerHTML='<button id="plPdfButton" type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">ذخیره طرح درس</button><span id="plPdfStatus" class="pl-screen-only" role="status" style="display:inline-block;margin:6px;color:#24577f"></span><article class="pl-sheet"><header class="pl-school-header"><div class="pl-school-mark">✦</div><div><h2>مدرسه انقلاب پیری دن</h2><p>طرح درس آموزشی</p></div><div class="pl-school-mark">✦</div></header><div class="pl-doc-title"><h2>'+esc(p.title)+'</h2><div class="pl-meta-grid"><span>پایه: '+(p.grade===2?"دوم":"ششم")+'</span><span>درس: '+esc(p.subject)+'</span><span>نوع: '+typeName(p.plan_type)+'</span><span>سال تحصیلی: '+esc(p.school_year||"")+'</span><span>تاریخ اجرا: '+esc(p.plan_date||"—")+'</span><span>آموزگار: محسن آرامش</span></div></div><div class="pl-content">'+renderPlanContent(p.content)+'</div><footer class="pl-sign">آموزگار: محسن آرامش</footer></article>';scrollToPortalSection()};
 const original=window.openSection;if(original)window.openSection=function(which){if(which==="plans"){const box=$("portalContent");box.classList.remove("hidden");studentPlans(box);scrollToPortalSection()}else original(which)};
