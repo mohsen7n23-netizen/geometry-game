@@ -2,6 +2,38 @@
 const el=id=>document.getElementById(id);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let cache=[],edit=null,exam=null,answers=[],pos=0,name="";
+const EXAM_PROGRESS_KEY="school_online_exam_progress_v1";
+function saveExamProgress(phase){
+ if(!exam)return;
+ try{localStorage.setItem(EXAM_PROGRESS_KEY,JSON.stringify({exam_id:exam.id,grade:Number(selectedGrade)||2,answers,pos,name,phase:phase||"questions",saved_at:Date.now()}))}catch(e){console.warn("Exam progress could not be saved:",e)}
+}
+function clearExamProgress(){try{localStorage.removeItem(EXAM_PROGRESS_KEY)}catch(_){}}
+function showStudentNameForm(){
+ const input=el("portalContent");
+ input.classList.remove("hidden");
+ input.innerHTML=css+'<article class="excard"><h2>'+esc(exam.title)+'</h2><p>نام و نام خانوادگی را وارد کن.</p><input id="exStudent" class="exfield" placeholder="نام دانش‌آموز" maxlength="80"><button class="exbtn" onclick="startExamQuestions()">شروع آزمون</button></article>';
+ if(name)el("exStudent").value=name;
+}
+async function resumeSavedExam(){
+ let saved;
+ try{saved=JSON.parse(localStorage.getItem(EXAM_PROGRESS_KEY)||"null")}catch(_){clearExamProgress();return}
+ if(!saved||!saved.exam_id)return;
+ try{
+  const r=await db.from("school_exams").select("id,title,exam_date,exam_time,duration_minutes,is_active,questions").eq("id",saved.exam_id).eq("is_active",true).single();
+  if(r.error||!r.data){clearExamProgress();return}
+  exam=r.data;
+  if(!Array.isArray(exam.questions)||!exam.questions.length){clearExamProgress();return}
+  answers=Array.isArray(saved.answers)&&saved.answers.length===exam.questions.length?saved.answers.map(v=>Number.isInteger(v)&&v>=0&&v<exam.questions[0].options.length?v:null):Array(exam.questions.length).fill(null);
+  pos=Math.max(0,Math.min(exam.questions.length-1,Number(saved.pos)||0));
+  name=String(saved.name||"");
+  if([2,6].includes(Number(saved.grade)))selectedGrade=Number(saved.grade);
+  el("portal")?.classList.remove("hidden");
+  el("home")?.classList.add("hidden");
+  el("portalMenu")?.classList.add("hidden");
+  el("portalContent")?.classList.remove("hidden");
+  if(name&&saved.phase!=="name"){render();}else{showStudentNameForm()}
+ }catch(e){console.warn("Could not resume student exam:",e)}
+}
 const css="<style>.excard{background:#f2f8ff;border:1px solid #d6e6fa;border-radius:16px;padding:16px;margin:12px 0}.exopt{display:block;width:100%;text-align:right;margin:8px 0;padding:13px;border:1px solid #ccd8e8;border-radius:11px;background:white;font:inherit}.exopt.sel{border:2px solid #3685e8;background:#edf6ff}.exbtn{background:linear-gradient(120deg,#2563eb,#0d9488);color:white;border:0;border-radius:10px;padding:11px 17px;font:inherit}.exfield{display:block;width:95%;max-width:700px;padding:11px;margin:8px 0;border:1px solid #ccd;border-radius:9px;font:inherit}</style>";
 function setup(){
  const grid=document.querySelector("#portalMenu .portalGrid");
@@ -51,13 +83,14 @@ window.showExamReports=async id=>{const b=el("exReports"),r=await db.from("schoo
 window.updateExamScore=async id=>{const n=Number(el("es"+id).value);if(!Number.isInteger(n)||n<0||n>20){alert("نمره باید بین صفر تا ۲۰ باشد");return}const r=await db.from("school_exam_submissions").update({score:n}).eq("id",id);alert(r.error?"ویرایش ناموفق بود":"نمره ویرایش شد")};
 window.deleteExamReport=async id=>{if(confirm("این کارنامه حذف شود؟")){const r=await db.from("school_exam_submissions").delete().eq("id",id);alert(r.error?"حذف ناموفق بود":"کارنامه حذف شد")}};
 async function listStudent(box){box.innerHTML=css+"<h2>📝 آزمون‌های پایه "+(selectedGrade===6?"ششم":"دوم")+"</h2><div id='examCards'>در حال دریافت آزمون‌ها...</div>";const r=await db.from("school_exams").select("id,grade,title,exam_date,exam_time,duration_minutes,questions").eq("grade",selectedGrade).eq("is_active",true).order("exam_date",{ascending:false});const b=el("examCards");if(r.error){b.textContent="آزمون‌ها دریافت نشدند؛ آموزگار باید SQL را اجرا کند.";return}b.innerHTML=r.data.length?r.data.map(x=>'<article class="excard"><h3>'+esc(x.title)+'</h3><p>📅 '+new Date(x.exam_date+"T12:00:00").toLocaleDateString("fa-IR")+' | ساعت '+(x.exam_time||'08:00')+' | مدت '+(x.duration_minutes||30)+' دقیقه | '+x.questions.length+' سؤال</p><button class="exbtn" onclick="beginOnlineExam('+x.id+')">شروع آزمون</button></article>').join(""):"هنوز آزمونی برای این پایه منتشر نشده است."}
-window.beginOnlineExam=async id=>{const r=await db.from("school_exams").select("id,title,exam_date,exam_time,duration_minutes,is_active,questions").eq("id",id).eq("is_active",true).single();if(r.error){alert("آزمون باز نشد");return}exam=r.data;answers=Array(exam.questions.length).fill(null);pos=0;el("portalContent").innerHTML=css+'<article class="excard"><h2>'+esc(exam.title)+'</h2><p>نام و نام خانوادگی را وارد کن.</p><input id="exStudent" class="exfield" placeholder="نام دانش‌آموز" maxlength="80"><button class="exbtn" onclick="startExamQuestions()">شروع آزمون</button></article>'};
-window.startExamQuestions=()=>{name=el("exStudent").value.trim();if(name.length<2){alert("نام را وارد کن");return}render()};
-function render(){const q=exam.questions[pos],labels=["الف","ب","ج","د","هـ","و"];el("portalContent").innerHTML=css+'<article class="excard"><b>سؤال '+(pos+1)+' از '+exam.questions.length+'</b><div style="height:8px;background:#eee;margin:12px 0"><div style="height:8px;width:'+((pos+1)/exam.questions.length*100)+'%;background:#1686c7"></div></div><h3>'+esc(q.question)+'</h3>'+q.options.map((o,i)=>'<button class="exopt '+(answers[pos]===i?"sel":"")+'" onclick="selectExamOption('+i+')">'+labels[i]+') '+esc(o)+'</button>').join("")+'<button onclick="prevExamQuestion()" '+(pos===0?"disabled":"")+' >قبلی</button> '+(pos<exam.questions.length-1?'<button class="exbtn" onclick="nextExamQuestion()">سؤال بعدی</button>':'<button class="exbtn" onclick="submitOnlineExam()">ثبت نهایی و کارنامه</button>')+'</article>'}
-window.selectExamOption=i=>{answers[pos]=i;render()};window.prevExamQuestion=()=>{if(pos>0){pos--;render()}};window.nextExamQuestion=()=>{if(pos<exam.questions.length-1){pos++;render()}};
-window.submitOnlineExam=async()=>{if(answers.some(x=>x===null)){alert("به همه سؤال‌ها پاسخ بده");return}if(!confirm("پاسخ‌ها ثبت نهایی شوند؟"))return;el("portalContent").textContent="در حال تصحیح و ثبت کارنامه...";const r=await db.rpc("submit_school_exam",{p_exam_id:exam.id,p_student_name:name,p_answers:answers});if(r.error){el("portalContent").textContent="ثبت انجام نشد؛ آموزگار باید SQL آزمون را اجرا کند.";return}const x=Array.isArray(r.data)?r.data[0]:r.data;el("portalContent").innerHTML=css+'<article class="excard" style="text-align:center"><div style="font-size:42px">🏆</div><h2>کارنامه آزمون</h2><h3>عنوان امتحان: '+esc(exam.title)+'</h3><p>نام دانش‌آموز: '+esc(name)+'</p><p>تاریخ آزمون: '+new Date(exam.exam_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p><strong style="font-size:40px;color:#1677b8">'+x.score+' از ۲۰</strong><p>درست: '+x.correct_answers+' | غلط: '+x.wrong_answers+'</p><button class="exbtn" onclick="openSection(&quot;exams&quot;)">بازگشت</button></article>'};
+window.beginOnlineExam=async id=>{const r=await db.from("school_exams").select("id,title,exam_date,exam_time,duration_minutes,is_active,questions").eq("id",id).eq("is_active",true).single();if(r.error){alert("آزمون باز نشد");return}exam=r.data;answers=Array(exam.questions.length).fill(null);pos=0;name="";saveExamProgress("name");showStudentNameForm()};
+window.startExamQuestions=()=>{name=el("exStudent").value.trim();if(name.length<2){alert("نام را وارد کن");return}saveExamProgress("questions");render()};
+function render(){saveExamProgress("questions");const q=exam.questions[pos],labels=["الف","ب","ج","د","هـ","و"];el("portalContent").classList.remove("hidden");el("portalContent").innerHTML=css+'<article class="excard"><b>سؤال '+(pos+1)+' از '+exam.questions.length+'</b><div style="height:8px;background:#eee;margin:12px 0"><div style="height:8px;width:'+((pos+1)/exam.questions.length*100)+'%;background:#1686c7"></div></div><h3>'+esc(q.question)+'</h3>'+q.options.map((o,i)=>'<button class="exopt '+(answers[pos]===i?"sel":"")+'" onclick="selectExamOption('+i+')">'+labels[i]+') '+esc(o)+'</button>').join("")+'<button onclick="prevExamQuestion()" '+(pos===0?"disabled":"")+' >قبلی</button> '+(pos<exam.questions.length-1?'<button class="exbtn" onclick="nextExamQuestion()">سؤال بعدی</button>':'<button class="exbtn" onclick="submitOnlineExam()">ثبت نهایی و کارنامه</button>')+'</article>'}
+window.selectExamOption=i=>{answers[pos]=i;saveExamProgress("questions");render()};window.prevExamQuestion=()=>{if(pos>0){pos--;saveExamProgress("questions");render()}};window.nextExamQuestion=()=>{if(pos<exam.questions.length-1){pos++;saveExamProgress("questions");render()}};
+window.submitOnlineExam=async()=>{if(answers.some(x=>x===null)){alert("به همه سؤال‌ها پاسخ بده");return}if(!confirm("پاسخ‌ها ثبت نهایی شوند؟"))return;saveExamProgress("submitting");el("portalContent").textContent="در حال تصحیح و ثبت کارنامه...";const r=await db.rpc("submit_school_exam",{p_exam_id:exam.id,p_student_name:name,p_answers:answers});if(r.error){el("portalContent").textContent="ثبت انجام نشد؛ آموزگار باید SQL آزمون را اجرا کند.";return}const x=Array.isArray(r.data)?r.data[0]:r.data;clearExamProgress();el("portalContent").innerHTML=css+'<article class="excard" style="text-align:center"><div style="font-size:42px">🏆</div><h2>کارنامه آزمون</h2><h3>عنوان امتحان: '+esc(exam.title)+'</h3><p>نام دانش‌آموز: '+esc(name)+'</p><p>تاریخ آزمون: '+new Date(exam.exam_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p><strong style="font-size:40px;color:#1677b8">'+x.score+' از ۲۰</strong><p>درست: '+x.correct_answers+' | غلط: '+x.wrong_answers+'</p><button class="exbtn" onclick="openSection(&quot;exams&quot;)">بازگشت</button></article>'};
 const original=window.openSection;if(original)window.openSection=function(which){if(which==="exams"){const b=el("portalContent");b.classList.remove("hidden");listStudent(b)}else original(which)};
 const login=window.teacherLogin;if(login)window.teacherLogin=async function(){await login();if(!el("teacherData").classList.contains("hidden"))loadAdmin()};
 window.setupExamAdmin=setup;window.loadExamAdmin=loadAdmin;
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
+setTimeout(resumeSavedExam,0);
 })();
