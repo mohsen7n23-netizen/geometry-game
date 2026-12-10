@@ -311,7 +311,7 @@ function togglePostDate(){
 togglePostDate();
 async function publishPost(){
  const msg=$("postMsg");if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
- const typedTitle=$("postTitle").value.trim(),lessonNo=$("postLessonNo")?.value||"",title=(postType==="lesson"&&lessonNo&&lessonNo!=="other"?"درس "+$("postLessonNo").selectedOptions[0].textContent.replace(/^درس\s*/,"")+" - ":"")+typedTitle,baseContent=$("postContent").value.trim(),questions=$("postQuestions")?.value.trim()||"",postType=$("postType").value,dueDate=$("postDate").value,file=$("postAudioFile")?.files?.[0]||null;
+ const postType=$("postType").value,typedTitle=$("postTitle").value.trim(),lessonNo=$("postLessonNo")?.value||"",title=(postType==="lesson"&&lessonNo&&lessonNo!=="other"?"درس "+$("postLessonNo").selectedOptions[0].textContent.replace(/^درس\s*/,"")+" - ":"")+typedTitle,baseContent=$("postContent").value.trim(),questions=$("postQuestions")?.value.trim()||"",dueDate=$("postDate").value,file=$("postAudioFile")?.files?.[0]||null;
  let audioUrl="";
  if(!title||!baseContent){msg.textContent="عنوان درس و متن درس را کامل کن.";return}if(postType==="lesson"&&!lessonNo){msg.textContent="شماره درس را انتخاب کن.";return}
  if(postType==="lesson"&&!$("postSubject").value){msg.textContent="لطفاً نام کتاب را انتخاب کن.";return}
