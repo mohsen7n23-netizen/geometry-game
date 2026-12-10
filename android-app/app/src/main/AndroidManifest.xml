@@ -2,7 +2,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:allowBackup="false"
-        android:label="مدرسه انقلاب پیری‌دن"
+        android:icon="@drawable/ic_school_launcher"
+        android:roundIcon="@drawable/ic_school_launcher"
+        android:label="مدرسه هوشمند انقلاب پیری دن"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
         android:usesCleartextTraffic="false">
         <activity
