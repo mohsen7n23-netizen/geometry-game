@@ -102,6 +102,7 @@ hr{border:0;border-top:1px solid #e7edf5;margin:22px 0}
 <select id="postGrade" style="font:inherit;padding:10px"><option value="2">پایه دوم</option><option value="6">پایه ششم</option></select>
 <select id="postType" onchange="togglePostDate()" style="font:inherit;padding:10px"><option value="homework">تکلیف روزانه</option><option value="lesson">آموزش</option><option value="schedule">برنامه کلاسی</option><option value="notice">اطلاعیه</option></select>
 <label id="postDateWrap" style="display:block">📅 تاریخ انجام تکلیف: <input id="postDate" type="date" style="font:inherit;padding:10px"></label><p id="lessonEntryHint" class="tipbox" style="display:none">📚 برای آموزش: نام کتاب را در کادر موضوع، عنوان درس را در کادر عنوان و متن کامل آموزش را در کادر بزرگ وارد کن. برای افزودن درس بعدی، همین فرم را دوباره پر و منتشر کن.</p>
+<select id="postLessonNo" style="display:none;font:inherit;padding:12px;width:95%;margin:8px 0"><option value="">انتخاب شماره درس</option><option value="1">درس اول</option><option value="2">درس دوم</option><option value="3">درس سوم</option><option value="4">درس چهارم</option><option value="5">درس پنجم</option><option value="6">درس ششم</option><option value="7">درس هفتم</option><option value="8">درس هشتم</option><option value="9">درس نهم</option><option value="10">درس دهم</option><option value="11">درس یازدهم</option><option value="12">درس دوازدهم</option><option value="13">درس سیزدهم</option><option value="14">درس چهاردهم</option><option value="15">درس پانزدهم</option><option value="16">درس شانزدهم</option><option value="17">درس هفدهم</option><option value="other">عنوان آزاد / سایر</option></select>
 <select id="postSubject" style="font:inherit;padding:12px;width:95%;margin:8px 0"><option value="">انتخاب کتاب / درس</option><option>فارسی</option><option>ریاضی</option><option>علوم</option><option>قرآن</option><option>هدیه‌های آسمان</option><option>مطالعات اجتماعی</option><option>سایر</option></select>
 <input id="postTitle" placeholder="عنوان دقیق درس را بنویس (مثلاً درس اول: ...)" style="width:95%;box-sizing:border-box">
 <textarea id="postContent" placeholder="متن آموزش یا تکلیف را بنویس..." style="width:95%;min-height:130px;padding:12px;font:inherit;border:1px solid #ccd;border-radius:9px"></textarea>
@@ -305,14 +306,14 @@ function togglePostDate(){
  $("lessonEntryHint").style.display=isLesson?"block":"none";
  $("postSubject").placeholder=isLesson?"نام کتاب (مثلاً فارسی، ریاضی، علوم)":"نام درس یا موضوع (اختیاری)";
  $("postTitle").placeholder=isLesson?"عنوان درس (مثلاً درس ۱: نام درس)":"عنوان";
- $("postContent").placeholder=isLesson?"متن کامل درس را اینجا وارد کن...":"متن آموزش یا تکلیف را بنویس...";$("postAudioHint").style.display=isLesson?"block":"none";
+ $("postContent").placeholder=isLesson?"متن کامل درس را اینجا وارد کن...":"متن آموزش یا تکلیف را بنویس...";$("postLessonNo").style.display=isLesson?"block":"none";$("postAudioHint").style.display=isLesson?"block":"none";
 }
 togglePostDate();
 async function publishPost(){
  const msg=$("postMsg");if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
- const title=$("postTitle").value.trim(),baseContent=$("postContent").value.trim(),questions=$("postQuestions")?.value.trim()||"",postType=$("postType").value,dueDate=$("postDate").value,file=$("postAudioFile")?.files?.[0]||null;
+ const typedTitle=$("postTitle").value.trim(),lessonNo=$("postLessonNo")?.value||"",title=(postType==="lesson"&&lessonNo&&lessonNo!=="other"?"درس "+$("postLessonNo").selectedOptions[0].textContent.replace(/^درس\s*/,"")+" - ":"")+typedTitle,baseContent=$("postContent").value.trim(),questions=$("postQuestions")?.value.trim()||"",postType=$("postType").value,dueDate=$("postDate").value,file=$("postAudioFile")?.files?.[0]||null;
  let audioUrl="";
- if(!title||!baseContent){msg.textContent="عنوان درس و متن درس را کامل کن.";return}
+ if(!title||!baseContent){msg.textContent="عنوان درس و متن درس را کامل کن.";return}if(postType==="lesson"&&!lessonNo){msg.textContent="شماره درس را انتخاب کن.";return}
  if(postType==="lesson"&&!$("postSubject").value){msg.textContent="لطفاً نام کتاب را انتخاب کن.";return}
  if((postType==="homework"||postType==="notice")&&!dueDate){msg.textContent=postType==="notice"?"لطفاً تاریخ انتشار اطلاعیه را از تقویم انتخاب کن.":"لطفاً تاریخ انجام تکلیف را از تقویم انتخاب کن.";return}
  if(postType==="lesson"&&file){
@@ -366,7 +367,7 @@ async function loadTeacherPosts(){
 function editPost(id){
  const p=teacherPostsCache.find(x=>String(x.id)===String(id));if(!p)return;
  editingPostId=p.id;
- $("postGrade").value=String(p.grade);$("postType").value=p.post_type;togglePostDate();
+ $("postGrade").value=String(p.grade);$("postType").value=p.post_type;togglePostDate();$("postLessonNo").value="other";
  $("postSubject").value=p.subject||"";$("postTitle").value=p.title;const qmark="\n\n---نمونه‌سؤال‌های اختصاصی---\n",qpos=p.content.indexOf(qmark);const am="\n\n---آدرس فایل صوتی---\n",apos=p.content.indexOf(am),noAudio=apos>=0?p.content.slice(0,apos):p.content,audioUrl=apos>=0?p.content.slice(apos+am.length).trim():"";$("postContent").value=qpos>=0?noAudio.slice(0,qpos):noAudio;if($("postQuestions"))$("postQuestions").value=qpos>=0?noAudio.slice(qpos+qmark.length):"";if($("postAudioCurrent"))$("postAudioCurrent").textContent=audioUrl?"فایل صوتی قبلی ثبت شده است؛ برای جایگزینی فایل جدید انتخاب کن.":"برای این درس هنوز فایل صوتی ثبت نشده است.";if($("postAudioFile"))$("postAudioFile").value="";
  $("postDate").value=p.due_date||"";
  $("publishPostBtn").textContent="ذخیره ویرایش";$("cancelEditBtn").style.display="inline-block";
@@ -377,7 +378,7 @@ function cancelPostEdit(clear=true){
  editingPostId=null;
  if($("publishPostBtn"))$("publishPostBtn").textContent="انتشار برای پایه انتخاب‌شده";
  if($("cancelEditBtn"))$("cancelEditBtn").style.display="none";
- if(clear){$("postTitle").value="";$("postSubject").value="";$("postContent").value="";$("postDate").value="";if($("postQuestions"))$("postQuestions").value="";if($("postAudioFile"))$("postAudioFile").value="";if($("postAudioCurrent"))$("postAudioCurrent").textContent="هنوز فایل صوتی انتخاب نشده است.";}
+ if(clear){$("postTitle").value="";$("postSubject").value="";$("postContent").value="";$("postDate").value="";if($("postQuestions"))$("postQuestions").value="";if($("postAudioFile"))$("postAudioFile").value="";if($("postLessonNo"))$("postLessonNo").value="";if($("postAudioCurrent"))$("postAudioCurrent").textContent="هنوز فایل صوتی انتخاب نشده است.";}
 }
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function sendParentMessage(event){
@@ -486,7 +487,7 @@ setTimeout(restoreTeacherSession,0);
  if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>scan(document));else scan(document);
  new MutationObserver(rs=>rs.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1)scan(n)}))).observe(document.body,{childList:true,subtree:true});
 })();
-</script><script src="grade2-games.js?v=14"></script><script src="grade2-learning.js?v=1796916380000"></script></body></html>
+</script><script src="grade2-games.js?v=14"></script><script src="grade2-learning.js?v=1796916480000"></script></body></html>
 <style>#portalMenu{scroll-margin-top:18px}</style>
 <style>
 .parent-message-form{display:grid;gap:10px;max-width:720px;margin:16px auto;padding:18px;background:#f7fbff;border:1px solid #d7e6f7;border-radius:16px}
