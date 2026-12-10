@@ -105,7 +105,7 @@ hr{border:0;border-top:1px solid #e7edf5;margin:22px 0}
 <input id="postSubject" placeholder="نام درس یا موضوع (اختیاری)">
 <input id="postTitle" placeholder="عنوان">
 <textarea id="postContent" placeholder="متن آموزش یا تکلیف را بنویس..." style="width:95%;min-height:130px;padding:12px;font:inherit;border:1px solid #ccd;border-radius:9px"></textarea>
-<textarea id="postQuestions" placeholder="نمونه‌سؤال‌های اختصاصی این درس یا کتاب؛ هر سؤال را در یک خط بنویس..." style="width:95%;min-height:110px;padding:12px;font:inherit;border:1px solid #ccd;border-radius:9px"></textarea><small>این بخش برای افزودن سؤال‌های جدید به آموزش منتشرشده است. برای ویرایش یا حذف هر آموزش از فهرست محتوای منتشرشده استفاده کن.</small>
+<input id="postAudioUrl" type="url" placeholder="پیوند مستقیم فایل صوتی درس (MP3؛ اختیاری)" style="width:95%;padding:12px;margin:8px 0;font:inherit;border:1px solid #ccd;border-radius:9px"><small id="postAudioHint" class="tipbox" style="display:none">متن درس را در کادر متن وارد کن و پیوند مستقیم فایل صوتی همان درس را اینجا بگذار.</small><textarea id="postQuestions" placeholder="نمونه‌سؤال‌های اختصاصی این درس یا کتاب؛ هر سؤال را در یک خط بنویس..." style="width:95%;min-height:110px;padding:12px;font:inherit;border:1px solid #ccd;border-radius:9px"></textarea><small>این بخش برای افزودن سؤال‌های جدید به آموزش منتشرشده است. برای ویرایش یا حذف هر آموزش از فهرست محتوای منتشرشده استفاده کن.</small>
 <button id="publishPostBtn" onclick="publishPost()">انتشار برای پایه انتخاب‌شده</button><button id="cancelEditBtn" onclick="cancelPostEdit()" style="display:none">انصراف از ویرایش</button><p id="postMsg"></p>
 <h3>مدیریت همه‌ی محتواهای منتشرشده</h3><p class="tipbox">تمام آموزش‌ها، تکالیف، برنامه‌ها و اطلاعیه‌های ثبت‌شده برای همه‌ی پایه‌ها در این فهرست قرار می‌گیرند. هر مورد را می‌توانی ویرایش یا حذف کنی؛ برای افزودن مورد تازه از فرم بالا استفاده کن.</p><div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0"><select id="managePostGrade" onchange="renderTeacherPosts()" style="font:inherit;padding:9px"><option value="all">همه پایه‌ها</option><option value="2">پایه دوم</option><option value="6">پایه ششم</option></select><select id="managePostType" onchange="renderTeacherPosts()" style="font:inherit;padding:9px"><option value="all">همه انواع محتوا</option><option value="lesson">آموزش</option><option value="homework">تکلیف</option><option value="schedule">برنامه کلاسی</option><option value="notice">اطلاعیه</option></select><input id="managePostSearch" oninput="renderTeacherPosts()" placeholder="جست‌وجوی نام کتاب، درس یا عنوان..." style="font:inherit;padding:9px;flex:1;min-width:180px"></div><button onclick="loadTeacherPosts()">🔄 دریافت و به‌روزرسانی همه محتواها</button><div id="teacherPosts"></div></div></section></main><script src="app-config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script>
 const L=[
@@ -305,12 +305,12 @@ function togglePostDate(){
  $("lessonEntryHint").style.display=isLesson?"block":"none";
  $("postSubject").placeholder=isLesson?"نام کتاب (مثلاً فارسی، ریاضی، علوم)":"نام درس یا موضوع (اختیاری)";
  $("postTitle").placeholder=isLesson?"عنوان درس (مثلاً درس ۱: نام درس)":"عنوان";
- $("postContent").placeholder=isLesson?"متن کامل آموزش همین درس را اینجا وارد کن...":"متن آموزش یا تکلیف را بنویس...";
+ $("postContent").placeholder=isLesson?"متن کامل درس یا آموزش را اینجا وارد کن...":"متن آموزش یا تکلیف را بنویس...";$("postAudioUrl").style.display=isLesson?"block":"none";$("postAudioHint").style.display=isLesson?"block":"none";
 }
 togglePostDate();
 async function publishPost(){
  const msg=$("postMsg");if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
- const title=$("postTitle").value.trim(),baseContent=$("postContent").value.trim(),questions=$("postQuestions")?.value.trim()||"",content=baseContent+(questions?"\n\n---نمونه‌سؤال‌های اختصاصی---\n"+questions:""),postType=$("postType").value,dueDate=$("postDate").value;
+ const title=$("postTitle").value.trim(),baseContent=$("postContent").value.trim(),questions=$("postQuestions")?.value.trim()||"",audioUrl=$("postAudioUrl")?.value.trim()||"",postType=$("postType").value,dueDate=$("postDate").value;const content=baseContent+(questions?"\n\n---نمونه‌سؤال‌های اختصاصی---\n"+questions:"")+(postType==="lesson"&&audioUrl?"\n\n---آدرس فایل صوتی---\n"+audioUrl:"");
  if(!title||!content){msg.textContent="عنوان و متن را کامل کن.";return}
  if((postType==="homework"||postType==="notice")&&!dueDate){msg.textContent=postType==="notice"?"لطفاً تاریخ انتشار اطلاعیه را از تقویم انتخاب کن.":"لطفاً تاریخ انجام تکلیف را از تقویم انتخاب کن.";return}
  const postData={grade:Number($("postGrade").value),post_type:postType,subject:$("postSubject").value.trim(),title,content,due_date:(postType==="homework"||postType==="notice")?dueDate:null};
@@ -357,7 +357,7 @@ function editPost(id){
  const p=teacherPostsCache.find(x=>String(x.id)===String(id));if(!p)return;
  editingPostId=p.id;
  $("postGrade").value=String(p.grade);$("postType").value=p.post_type;togglePostDate();
- $("postSubject").value=p.subject||"";$("postTitle").value=p.title;const qmark="\n\n---نمونه‌سؤال‌های اختصاصی---\n",qpos=p.content.indexOf(qmark);$("postContent").value=qpos>=0?p.content.slice(0,qpos):p.content;if($("postQuestions"))$("postQuestions").value=qpos>=0?p.content.slice(qpos+qmark.length):"";
+ $("postSubject").value=p.subject||"";$("postTitle").value=p.title;const qmark="\n\n---نمونه‌سؤال‌های اختصاصی---\n",qpos=p.content.indexOf(qmark);const am="\n\n---آدرس فایل صوتی---\n",apos=p.content.indexOf(am),noAudio=apos>=0?p.content.slice(0,apos):p.content,audioUrl=apos>=0?p.content.slice(apos+am.length).trim():"";$("postContent").value=qpos>=0?noAudio.slice(0,qpos):noAudio;if($("postQuestions"))$("postQuestions").value=qpos>=0?noAudio.slice(qpos+qmark.length):"";if($("postAudioUrl"))$("postAudioUrl").value=audioUrl;
  $("postDate").value=p.due_date||"";
  $("publishPostBtn").textContent="ذخیره ویرایش";$("cancelEditBtn").style.display="inline-block";
  $("postMsg").textContent="✏️ در حال ویرایش محتوا؛ پس از تغییر، «ذخیره ویرایش» را بزن.";
@@ -367,7 +367,7 @@ function cancelPostEdit(clear=true){
  editingPostId=null;
  if($("publishPostBtn"))$("publishPostBtn").textContent="انتشار برای پایه انتخاب‌شده";
  if($("cancelEditBtn"))$("cancelEditBtn").style.display="none";
- if(clear){$("postTitle").value="";$("postSubject").value="";$("postContent").value="";$("postDate").value="";if($("postQuestions"))$("postQuestions").value="";}
+ if(clear){$("postTitle").value="";$("postSubject").value="";$("postContent").value="";$("postDate").value="";if($("postQuestions"))$("postQuestions").value="";if($("postAudioUrl"))$("postAudioUrl").value="";}
 }
 async function deletePost(id){if(!confirm("این مورد حذف شود؟"))return;const {error}=await db.from("school_posts").delete().eq("id",id);$("postMsg").textContent=error?"حذف انجام نشد.":"مورد حذف شد.";if(String(editingPostId)===String(id))cancelPostEdit();loadTeacherPosts()}
 async function sendParentMessage(event){
