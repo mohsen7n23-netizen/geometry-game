@@ -330,17 +330,28 @@ async function publishPost(){
 function renderTeacherPosts(){
  const area=$("teacherPosts");if(!area)return;
  const grade=$("managePostGrade")?.value||"all",type=$("managePostType")?.value||"all",term=($("managePostSearch")?.value||"").trim().toLowerCase();
- const rows=teacherPostsCache.filter(p=>(grade==="all"||String(p.grade)===grade)&&(type==="all"||p.post_type===type)&&(!term||[p.subject,p.title,p.content].join(" ").toLowerCase().includes(term)));
- if(!rows.length){area.innerHTML='<p class="muted">محتوایی با این فیلتر پیدا نشد. فیلترها را تغییر بده یا محتوای تازه اضافه کن.</p>';return;}
- area.innerHTML=rows.map(p=>'<article class="card"><b>پایه '+gradeName(p.grade)+' | '+(p.subject?safe(p.subject)+' | ':'')+(p.post_type==="homework"?"تکلیف روزانه":p.post_type==="lesson"?"آموزش":p.post_type==="schedule"?"برنامه کلاسی":"اطلاعیه")+'</b><h4>'+safe(p.title)+'</h4>'+(p.due_date?'<p>📅 تاریخ: '+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p>':'')+'<details><summary>مشاهده متن کامل</summary><p style="white-space:pre-wrap">'+safe(p.content)+'</p></details><button onclick="editPost('+p.id+')">✏️ ویرایش کامل</button> <button onclick="deletePost('+p.id+')">🗑️ حذف</button></article>').join("");
+ const normGrade=v=>{const s=String(v??"").trim();if(s==="2"||/دوم|second/i.test(s))return "2";if(s==="6"||/ششم|sixth/i.test(s))return "6";return s};
+ const normType=v=>{const s=String(v??"").trim().toLowerCase();if(["lesson","آموزش","درس"].includes(s))return "lesson";if(["homework","تکلیف"].includes(s))return "homework";if(["schedule","برنامه","برنامه کلاسی"].includes(s))return "schedule";if(["notice","اطلاعیه"].includes(s))return "notice";return s};
+ const matches=p=>(grade==="all"||normGrade(p.grade)===grade)&&(type==="all"||normType(p.post_type??p.type)===type)&&(!term||[p.subject,p.title,p.content].join(" ").toLowerCase().includes(term));
+ let rows=teacherPostsCache.filter(matches),fallback=false;
+ if(!rows.length&&teacherPostsCache.length){rows=teacherPostsCache.filter(p=>!term||[p.subject,p.title,p.content].join(" ").toLowerCase().includes(term));if(rows.length)fallback=true;}
+ if(!rows.length){area.innerHTML='<p class="muted">'+(teacherPostsCache.length?'محتوایی با این فیلتر پیدا نشد. فیلتر پایه و نوع محتوا را روی «همه» بگذار.':'هیچ ردیفی از جدول محتوا به پنل نرسیده است (۰ مورد). اگر قبلاً محتوا منتشر کرده‌ای، احتمالاً دسترسی خواندن جدول برای حساب آموزگار یا محل ذخیره محتوا مشکل دارد.')+'</p>';return;}
+ area.innerHTML=(fallback?'<p class="tipbox">فیلتر انتخاب‌شده با مقادیر ذخیره‌شده هماهنگ نبود؛ برای اینکه محتوا پنهان نماند، موارد موجود بدون فیلتر پایه و نوع نمایش داده شده‌اند.</p>':'')+'<p class="muted">تعداد موارد دریافت‌شده: '+rows.length+' از '+teacherPostsCache.length+'</p>'+rows.map(p=>'<article class="card"><b>پایه '+safe(p.grade??"نامشخص")+' | '+(p.subject?safe(p.subject)+' | ':'')+(normType(p.post_type??p.type)==="homework"?"تکلیف روزانه":normType(p.post_type??p.type)==="lesson"?"آموزش":normType(p.post_type??p.type)==="schedule"?"برنامه کلاسی":"اطلاعیه")+'</b><h4>'+safe(p.title||"بدون عنوان")+'</h4>'+(p.due_date?'<p>📅 تاریخ: '+new Date(p.due_date+"T12:00:00").toLocaleDateString("fa-IR")+'</p>':'')+'<details><summary>مشاهده متن کامل</summary><p style="white-space:pre-wrap">'+safe(p.content||"")+'</p></details><button onclick="editPost('+p.id+')">✏️ ویرایش کامل</button> <button onclick="deletePost('+p.id+')">🗑️ حذف</button></article>').join("");
 }
 async function loadTeacherPosts(){
- const area=$("teacherPosts");if(!db){area.textContent="اتصال برقرار نیست.";return}
- area.textContent="در حال دریافت همه‌ی محتواهای منتشرشده از تمام پایه‌ها...";
- const {data,error}=await db.from("school_posts").select("*").order("created_at",{ascending:false});
- if(error){console.error("loadTeacherPosts:",error);area.innerHTML="<p style=\"color:#b42318\">خطا در دریافت محتوا: "+escapeHtml(error.message||error.details||"خطای نامشخص")+"<br>کد: "+escapeHtml(error.code||"-")+"</p>";return}
- teacherPostsCache=data||[];
- renderTeacherPosts();
+ const area=$("teacherPosts");if(!area)return;
+ if(!db){area.textContent="اتصال برقرار نیست.";return}
+ area.textContent="در حال دریافت همه‌ی محتواهای منتشرشده...";
+ try{
+  const {data,error}=await db.from("school_posts").select("*");
+  if(error){console.error("loadTeacherPosts:",error);teacherPostsCache=[];area.innerHTML="<p style=\"color:#b42318\">خطا در دریافت محتوا: "+escapeHtml(error.message||error.details||"خطای نامشخص")+"<br>کد: "+escapeHtml(error.code||"-")+"</p>";return}
+  teacherPostsCache=Array.isArray(data)?data:[];
+  teacherPostsCache.sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0));
+  renderTeacherPosts();
+ }catch(error){
+  console.error("loadTeacherPosts unexpected:",error);teacherPostsCache=[];
+  area.innerHTML='<p style="color:#b42318">دریافت محتوا ناموفق بود: '+escapeHtml(error?.message||"خطای ناشناخته")+'</p>';
+ }
 }
 function editPost(id){
  const p=teacherPostsCache.find(x=>String(x.id)===String(id));if(!p)return;
