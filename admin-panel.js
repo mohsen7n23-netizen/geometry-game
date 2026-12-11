@@ -42,6 +42,15 @@ function renderAdmin(root){
  <section class="ad-box"><h3>➕ تعریف آموزگار جدید</h3>
  <div class="ad-grid"><label>نام و نام خانوادگی<input id="adName" autocomplete="name" placeholder="نام آموزگار"></label><label>ایمیل آموزگار<input id="adEmail" type="email" autocomplete="off" placeholder="teacher@example.com"></label><label>رمز عبور اولیه<input id="adPassword" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ نویسه"></label></div>
  <div class="ad-checks"><strong>دسترسی به پایه:</strong><label><input type="checkbox" name="adGrade" value="2"> پایه دوم</label><label><input type="checkbox" name="adGrade" value="6"> پایه ششم</label></div>
+ <div class="ad-checks"><strong>دسترسی به بخش‌ها:</strong>
+ <label><input type="checkbox" name="adPermission" value="reports" checked> صدور کارنامه درسی</label>
+ <label><input type="checkbox" name="adPermission" value="exams" checked> ساخت آزمون و کارنامه آزمون</label>
+ <label><input type="checkbox" name="adPermission" value="roster" checked> فهرست دانش‌آموزان</label>
+ <label><input type="checkbox" name="adPermission" value="plans" checked> طرح درس‌ها</label>
+ <label><input type="checkbox" name="adPermission" value="content" checked> آموزش و تکالیف و اطلاعیه</label>
+ <label><input type="checkbox" name="adPermission" value="parentMessages" checked> پیام‌های والدین</label>
+ <label><input type="checkbox" name="adPermission" value="results" checked> نتایج بازی‌ها</label>
+ </div>
  <button type="button" id="adCreate">ثبت و ایجاد حساب آموزگار</button><p id="adCreateMsg" role="status" aria-live="polite"></p></section>
  <section class="ad-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>👩‍🏫 حساب‌های آموزگاران</h3><button type="button" id="adRefresh">به‌روزرسانی فهرست</button></div><div id="adTeachers">در حال آماده‌سازی فهرست...</div></section>
  <button type="button" id="adminLogoutBottom" class="ad-danger">خروج از پنل مدیریت</button>`;
@@ -53,10 +62,10 @@ function renderAdmin(root){
 async function createTeacher(){
  const msg=$("adCreateMsg"),btn=$("adCreate");
  const name=$("adName").value.trim(),email=$("adEmail").value.trim(),password=$("adPassword").value;
- const grades=[...document.querySelectorAll('input[name="adGrade"]:checked')].map(x=>Number(x.value));
- if(!name||!email||password.length<8||!grades.length){msg.textContent="نام، ایمیل، رمز حداقل ۸ نویسه و دست‌کم یک پایه را کامل کن.";return}
+ const grades=[...document.querySelectorAll('input[name="adGrade"]:checked')].map(x=>Number(x.value));const permissions=[...document.querySelectorAll('input[name="adPermission"]:checked')].map(x=>x.value);
+ if(!name||!email||password.length<8||!grades.length||!permissions.length){msg.textContent="نام، ایمیل، رمز حداقل ۸ نویسه، دست‌کم یک پایه و یک دسترسی را کامل کن.";return}
  btn.disabled=true;msg.textContent="در حال ایجاد حساب امن آموزگار...";
- try{await invoke("create",{email,password,display_name:name,grades});$("adName").value="";$("adEmail").value="";$("adPassword").value="";document.querySelectorAll('input[name="adGrade"]').forEach(x=>x.checked=false);msg.textContent="✅ حساب آموزگار ساخته شد و دسترسی پایه ثبت گردید.";await loadTeachers()}
+ try{await invoke("create",{email,password,display_name:name,grades,permissions});$("adName").value="";$("adEmail").value="";$("adPassword").value="";document.querySelectorAll('input[name="adGrade"]').forEach(x=>x.checked=false);document.querySelectorAll('input[name="adPermission"]').forEach(x=>x.checked=true);msg.textContent="✅ حساب آموزگار ساخته شد و دسترسی پایه ثبت گردید.";await loadTeachers()}
  catch(e){msg.textContent="ایجاد حساب انجام نشد: "+(e.message||"خطای نامشخص")}
  finally{btn.disabled=false}
 }
@@ -64,8 +73,11 @@ async function loadTeachers(){
  const box=$("adTeachers");if(!box)return;box.textContent="در حال دریافت حساب‌ها...";
  try{const data=await invoke("list");const users=data.users||[];
   if(!users.length){box.innerHTML="<p>هنوز حساب آموزگاری تعریف نشده است.</p>";return}
-  box.innerHTML=users.map(u=>'<article class="ad-user" data-user="'+esc(u.id)+'"><b>'+esc(u.display_name||u.email||"آموزگار")+'</b><div class="ad-muted">'+esc(u.email||"")+' · '+(u.active?"فعال":"غیرفعال")+'</div><div class="ad-checks"><strong>پایه‌های مجاز:</strong><label><input type="checkbox" data-grade="2" '+((u.grades||[]).includes(2)?"checked":"")+'> دوم</label><label><input type="checkbox" data-grade="6" '+((u.grades||[]).includes(6)?"checked":"")+'> ششم</label></div><button type="button" data-save>ذخیره دسترسی</button><button type="button" data-toggle class="ad-danger">'+(u.active?"غیرفعال‌کردن":"فعال‌کردن")+'</button><p class="ad-status" role="status"></p></article>').join("");
-  box.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{const card=b.closest("[data-user]"),status=card.querySelector(".ad-status"),grades=[...card.querySelectorAll("[data-grade]:checked")].map(x=>Number(x.dataset.grade));if(!grades.length){status.textContent="حداقل یک پایه انتخاب کن.";return}b.disabled=true;try{await invoke("update",{user_id:card.dataset.user,grades});status.textContent="دسترسی پایه ذخیره شد."}catch(e){status.textContent="خطا: "+e.message}finally{b.disabled=false}});
+  box.innerHTML=users.map(u=>'<article class="ad-user" data-user="'+esc(u.id)+'"><b>'+esc(u.display_name||u.email||"آموزگار")+'</b><div class="ad-muted">'+esc(u.email||"")+' · '+(u.active?"فعال":"غیرفعال")+'</div><div class="ad-checks"><strong>پایه‌های مجاز:</strong><label><input type="checkbox" data-grade="2" '+((u.grades||[]).includes(2)?"checked":"")+'> دوم</label><label><input type="checkbox" data-grade="6" '+((u.grades||[]).includes(6)?"checked":"")+'> ششم</label></div><div class="ad-checks"><strong>بخش‌های مجاز:</strong>'+[["reports","کارنامه درسی"],["exams","آزمون‌ها"],["roster","فهرست دانش‌آموزان"],["plans","طرح درس‌ها"],["content","محتوا و تکالیف"],["parentMessages","پیام والدین"],["results","نتایج بازی‌ها"]].map(([k,l])=>'<label><input type="checkbox" data-permission="'+k+'" '+((u.permissions||["reports","exams","roster","plans","content","parentMessages","results"]).includes(k)?"checked":"")+'>'+l+'</label>').join("")+'</div><button type="button" data-save>ذخیره پایه و دسترسی‌ها</button><button type="button" data-edit>ویرایش مشخصات</button><button type="button" data-toggle class="ad-danger">'+(u.active?"غیرفعال‌کردن":"فعال‌کردن")+'</button><button type="button" data-delete class="ad-danger">حذف حساب</button><div data-editor hidden><label>نام و نام خانوادگی<input data-name value="'+esc(u.display_name||"")+'"></label><label>ایمیل ورود<input data-email type="email" value="'+esc(u.email||"")+'"></label><label>رمز جدید (اختیاری)<input data-password type="password" autocomplete="new-password" placeholder="برای تغییر رمز وارد کن"></label><button type="button" data-update-profile>ذخیره مشخصات</button></div><p class="ad-status" role="status"></p></article>').join("");
+  box.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{const card=b.closest("[data-user]"),status=card.querySelector(".ad-status"),grades=[...card.querySelectorAll("[data-grade]:checked")].map(x=>Number(x.dataset.grade));if(!grades.length){status.textContent="حداقل یک پایه انتخاب کن.";return}b.disabled=true;try{const permissions=[...card.querySelectorAll("[data-permission]:checked")].map(x=>x.dataset.permission);if(!permissions.length){status.textContent="حداقل یک دسترسی انتخاب کن.";return}await invoke("update",{user_id:card.dataset.user,grades,permissions});status.textContent="پایه و دسترسی‌ها ذخیره شد."}catch(e){status.textContent="خطا: "+e.message}finally{b.disabled=false}});
+  box.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>{const editor=b.closest("[data-user]").querySelector("[data-editor]");editor.hidden=!editor.hidden});
+  box.querySelectorAll("[data-update-profile]").forEach(b=>b.onclick=async()=>{const card=b.closest("[data-user]"),status=card.querySelector(".ad-status"),editor=card.querySelector("[data-editor]");const payload={user_id:card.dataset.user,display_name:editor.querySelector("[data-name]").value.trim(),email:editor.querySelector("[data-email]").value.trim(),password:editor.querySelector("[data-password]").value};if(!payload.display_name||!payload.email){status.textContent="نام و ایمیل الزامی است.";return}b.disabled=true;try{await invoke("update",{...payload,grades:[...card.querySelectorAll("[data-grade]:checked")].map(x=>+x.dataset.grade),permissions:[...card.querySelectorAll("[data-permission]:checked")].map(x=>x.dataset.permission)});status.textContent="مشخصات آموزگار به‌روزرسانی شد.";editor.querySelector("[data-password]").value="";await loadTeachers()}catch(e){status.textContent="خطا: "+e.message}finally{b.disabled=false}});
+  box.querySelectorAll("[data-delete]").forEach(b=>b.onclick=async()=>{const card=b.closest("[data-user]"),status=card.querySelector(".ad-status");if(!confirm("حساب این آموزگار و دسترسی ورود او حذف شود؟"))return;b.disabled=true;try{await invoke("delete",{user_id:card.dataset.user});status.textContent="حساب حذف شد.";await loadTeachers()}catch(e){status.textContent="خطا: "+e.message;b.disabled=false}});
   box.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{const card=b.closest("[data-user]"),status=card.querySelector(".ad-status"),deactivate=b.textContent.includes("غیرفعال");if(!confirm(deactivate?"این حساب آموزگار غیرفعال شود؟":"این حساب آموزگار دوباره فعال شود؟"))return;b.disabled=true;try{await invoke(deactivate?"deactivate":"activate",{user_id:card.dataset.user});status.textContent=deactivate?"حساب غیرفعال شد.":"حساب فعال شد.";await loadTeachers()}catch(e){status.textContent="خطا: "+e.message;b.disabled=false}});
  }catch(e){box.textContent="دریافت فهرست آموزگاران انجام نشد: "+(e.message||"خطای نامشخص")+"؛ ابتدا تابع امن manage-teachers را در Supabase منتشر کن."}
 }
@@ -84,6 +96,11 @@ function restrictGradeControls(grades){
   }
  });
 }
+function restrictTeacherButtons(){
+ const allowed=new Set(window.schoolTeacherPermissions||[]);
+ const map={"td-results":"results","td-exams":"exams","td-plans":"plans","td-notices":"content","td-homework":"content","td-schedule":"content","td-education":"content","td-parent-messages":"parentMessages","td-roster":"roster","td-student-reports":"reports"};
+ document.querySelectorAll("#teacherData .teacher-nav button[data-id]").forEach(b=>{const p=map[b.dataset.id];if(p)b.hidden=!allowed.has(p)});
+}
 async function applyRole(user){
  const admin=ensureAdminPanel(),teacher=$("teacherData"),msg=$("teacherMsg");
  if(!admin||!teacher||!user)return;
@@ -94,7 +111,7 @@ async function applyRole(user){
  }
  admin.classList.add("hidden");teacher.classList.add("hidden");
  if(role==="teacher"&&user.app_metadata?.active!==false){
-  teacher.classList.remove("hidden");if(msg)msg.textContent=grades.length?"ورود موفق؛ پنل آموزگار فعال است.":"برای این حساب هنوز پایه‌ای تعریف نشده است؛ از مدیر بخواه دسترسی پایه را ثبت کند.";
+  teacher.classList.remove("hidden");if(msg)msg.textContent="ورود موفق؛ در حال بررسی پایه‌ها و دسترسی‌های آموزگار...";
   window.setupExamAdmin?.();window.setupPlanAdmin?.();window.setupTeacherDashboard?.();window.loadExamAdmin?.();window.setupTeacherQuickLinks?.();
   const {data:teacherAccess,error:accessError}=await db.from("school_teacher_access").select("grades,active").eq("user_id",user.id).maybeSingle();
   if(accessError||!teacherAccess||teacherAccess.active!==true){
@@ -102,16 +119,16 @@ async function applyRole(user){
    return;
   }
   const grades=(teacherAccess.grades||[]).map(Number).filter(g=>g===2||g===6);
-  window.schoolTeacherGrades=grades;
-  restrictGradeControls(grades);
+  window.schoolTeacherGrades=grades;window.schoolTeacherPermissions=(teacherAccess.permissions||["reports","exams","roster","plans","content","parentMessages","results"]).filter(x=>["reports","exams","roster","plans","content","parentMessages","results"].includes(x));
+  if(!grades.length){if(msg)msg.textContent="برای این حساب پایه فعالی تعریف نشده است.";return;}restrictGradeControls(grades);
   const teacherRoot=$("teacherData");
   if(teacherRoot&&!teacherRoot.dataset.gradeWatch){
    teacherRoot.dataset.gradeWatch="1";
-   const gradeObserver=new MutationObserver(()=>restrictGradeControls(window.schoolTeacherGrades||[]));
+   const gradeObserver=new MutationObserver(()=>{restrictGradeControls(window.schoolTeacherGrades||[]);restrictTeacherButtons()});
    gradeObserver.observe(teacherRoot,{childList:true,subtree:true});
   }
-  setTimeout(()=>restrictGradeControls(grades),350);
-  await Promise.allSettled([window.loadResults?.(),window.loadGradeGameResults?.(),window.loadTeacherPosts?.()]);
+  setTimeout(()=>{restrictGradeControls(grades);restrictTeacherButtons()},350);
+  restrictTeacherButtons();await Promise.allSettled([window.loadResults?.(),window.loadGradeGameResults?.(),window.loadTeacherPosts?.()]);
   return;
  }
  if(msg)msg.textContent="این حساب هنوز نقش معتبر مدیریت یا آموزگار ندارد. مدیر اصلی باید نقش حساب را در تنظیمات امن Supabase تعیین کند.";
