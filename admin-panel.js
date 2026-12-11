@@ -113,7 +113,7 @@ async function applyRole(user){
  if(role==="teacher"&&user.app_metadata?.active!==false){
   teacher.classList.remove("hidden");if(msg)msg.textContent="ورود موفق؛ در حال بررسی پایه‌ها و دسترسی‌های آموزگار...";
   window.setupExamAdmin?.();window.setupPlanAdmin?.();window.setupTeacherDashboard?.();window.loadExamAdmin?.();window.setupTeacherQuickLinks?.();
-  const {data:teacherAccess,error:accessError}=await db.from("school_teacher_access").select("grades,active").eq("user_id",user.id).maybeSingle();
+  const {data:teacherAccess,error:accessError}=await db.from("school_teacher_access").select("grades,permissions,active").eq("user_id",user.id).maybeSingle();
   if(accessError||!teacherAccess||teacherAccess.active!==true){
    if(msg)msg.textContent="برای این حساب دسترسی فعالی ثبت نشده است؛ از مدیر بخواه پایه مجاز را تعیین کند.";
    return;
