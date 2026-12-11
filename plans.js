@@ -3,39 +3,14 @@ const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<
 const types=[["daily","📘","طرح درس روزانه"],["monthly","🗓️","طرح درس ماهانه"],["yearly","🏫","طرح درس سالانه"]];
 const subjects={2:["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],6:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","کار و فناوری","هنر","تربیت بدنی"]};
 let plans=[],editing=null;
- const PLAN_ACCESS_KEY="school_plan_access_v1";
- const DEFAULT_PLAN_PASSWORD_HASH="e04a9ecbe62152810b0b59e179ff3de5ef03003de4ba52b6dd466cf083640257";
- let activePlanPasswordHash=DEFAULT_PLAN_PASSWORD_HASH;
- async function loadPlanPasswordHash(){if(!db)return;try{const r=await db.from("school_app_settings").select("setting_value").eq("setting_key","lesson_plan_password_hash").maybeSingle();if(!r.error&&r.data?.setting_value)activePlanPasswordHash=String(r.data.setting_value)}catch(e){console.warn("Plan password setting could not be loaded",e)}}
- const hasPlanAccess=()=>sessionStorage.getItem(PLAN_ACCESS_KEY)==="1";
- async function checkPlanPassword(value){
-  await loadPlanPasswordHash();
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(String(value||"")));
-  return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("")===activePlanPasswordHash;
- }
- function planPasswordCard(box,role){
-  box.innerHTML='<div class="pl-lock-card" dir="rtl"><div style="font-size:38px">🔐</div><h2>ورود به بخش طرح درس‌ها</h2><p>برای مشاهده طرح درس‌ها، رمز عبور را وارد کنید.</p><input id="planAccessPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="رمز عبور"><button type="button" id="planAccessSubmit">ورود به طرح درس‌ها</button><p id="planAccessMessage" role="status"></p></div>';
-  const input=box.querySelector("#planAccessPassword"),btn=box.querySelector("#planAccessSubmit"),msg=box.querySelector("#planAccessMessage");
-  const unlock=async()=>{btn.disabled=true;msg.textContent="در حال بررسی رمز...";try{if(await checkPlanPassword(input.value)){sessionStorage.setItem(PLAN_ACCESS_KEY,"1");if(role==="student")studentPlans(box);else revealTeacherPlanAdmin()}else msg.textContent="رمز عبور اشتباه است. دوباره تلاش کنید."}catch(e){msg.textContent="بررسی رمز انجام نشد؛ مرورگر را به‌روز کنید."}finally{btn.disabled=false}};
-  btn.addEventListener("click",unlock);input.addEventListener("keydown",e=>{if(e.key==="Enter")unlock()});
- }
- function revealTeacherPlanAdmin(){
-  const gate=$("teacherPlanGate"),admin=$("planAdmin"),publisher=$("planJsonPublisher"),passBox=$("planPasswordManager");
-  if(gate)gate.style.display="none";if(admin)admin.style.display="";if(publisher)publisher.style.display="";if(passBox)passBox.style.display="";
-  loadAdminPlans();
- }
- function clearPlanAccess(){sessionStorage.removeItem(PLAN_ACCESS_KEY)}
-
 const typeName=t=>(types.find(x=>x[0]===t)||[])[2]||"طرح درس";
 function setup(){
  const teacher=$("teacherData");
  if(teacher&&!$("planAdmin")){const s=document.createElement("section");s.id="planAdmin";s.innerHTML='<hr><h3>📚 مدیریت طرح درس‌ها</h3><p>طرح درس روزانه، ماهانه یا سالانه را برای پایه و درس موردنظر ثبت و منتشر کن.</p><select id="paGrade" class="pa-field"><option value="2">پایه دوم</option><option value="6">پایه ششم</option></select><select id="paType" class="pa-field"><option value="daily">طرح درس روزانه</option><option value="monthly">طرح درس ماهانه</option><option value="yearly">طرح درس سالانه</option></select><select id="paSubject" class="pa-field"></select><input id="paTitle" class="pa-field" placeholder="عنوان طرح درس"><input id="paYear" class="pa-field" placeholder="سال تحصیلی؛ مثال ۱۴۰۵-۱۴۰۶"><input id="paDate" class="pa-field" placeholder="تاریخ یا ماه اجرا (اختیاری)"><textarea id="paContent" class="pa-field" rows="9" placeholder="متن کامل طرح درس را اینجا بنویس..."></textarea><button id="paSave" class="pa-btn">انتشار طرح درس</button> <button id="paCancel" class="pa-btn" style="display:none;background:#64748b">لغو ویرایش</button><p id="paMsg"></p><h4>طرح درس‌های منتشرشده</h4><button class="pa-btn" id="paRefresh">به‌روزرسانی فهرست</button><div id="paList"></div>';teacher.appendChild(s);
  const ready=document.createElement("section");ready.id="planJsonPublisher";ready.innerHTML='<hr><h3>⚡ انتشار مستقیم طرح درس با کد آماده</h3><p>کد JSON طرح درس را وارد کن؛ با زدن دکمه انتشار، مستقیم در بخش دانش‌آموزان پایه انتخاب‌شده ثبت می‌شود.</p><textarea id="paJsonCode" dir="ltr" spellcheck="false" rows="12" class="pa-field" placeholder="{&quot;grade&quot;:2,&quot;plan_type&quot;:&quot;daily&quot;,&quot;subject&quot;:&quot;فارسی&quot;,&quot;title&quot;:&quot;عنوان طرح درس&quot;,&quot;school_year&quot;:&quot;۱۴۰۵&quot;,&quot;plan_date&quot;:&quot;&quot;,&quot;content&quot;:&quot;متن کامل طرح درس&quot;}"></textarea><button type="button" class="pa-btn" id="paJsonPublish">انتشار مستقیم کد آماده</button><p id="paJsonMsg" aria-live="polite"></p>';
  teacher.appendChild(ready);
- const passBox=document.createElement("section");passBox.id="planPasswordManager";passBox.innerHTML='<hr><h3>🔑 تغییر رمز ورود به طرح درس‌ها</h3><p>رمز فعلی را می‌توانی با رمز جدید جایگزین کنی. این رمز فقط برای ورود دانش‌آموزان به بخش طرح درس‌هاست.</p><input id="newPlanPassword" class="pa-field" type="password" autocomplete="new-password" placeholder="رمز جدید (حداقل ۴ نویسه)"><input id="confirmPlanPassword" class="pa-field" type="password" autocomplete="new-password" placeholder="تکرار رمز جدید"><button type="button" class="pa-btn" id="savePlanPassword">ثبت رمز جدید</button><p id="planPasswordSaveMsg" role="status"></p>';
  teacher.appendChild(passBox);
  passBox.style.display="";
- $("savePlanPassword").onclick=savePlanPassword;
  $("paJsonPublish").onclick=publishPlanJson;
  $("paGrade").onchange=fillSubjects;$("paSave").onclick=savePlan;$("paCancel").onclick=resetForm;$("paRefresh").onclick=loadAdminPlans;fillSubjects();
  // Teacher publishing and management are available directly after teacher login.
@@ -44,22 +19,6 @@ function setup(){
  $("planJsonPublisher").style.display="";
  loadAdminPlans();
  }
-}
-async function savePlanPassword(){
- const msg=$("planPasswordSaveMsg"),btn=$("savePlanPassword"),value=$("newPlanPassword").value,confirmValue=$("confirmPlanPassword").value;
- if(value.length<4){msg.textContent="رمز جدید باید حداقل ۴ نویسه داشته باشد.";return}
- if(value!==confirmValue){msg.textContent="تکرار رمز با رمز جدید یکسان نیست.";return}
- if(!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
- btn.disabled=true;msg.textContent="در حال ذخیره رمز جدید...";
- try{
-  const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));
-  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,"0")).join("");
-  const {error}=await db.from("school_app_settings").upsert({setting_key:"lesson_plan_password_hash",setting_value:hash,updated_at:new Date().toISOString()},{onConflict:"setting_key"});
-  if(error)throw error;
-  activePlanPasswordHash=hash;clearPlanAccess();$("newPlanPassword").value="";$("confirmPlanPassword").value="";
-  msg.textContent="✅ رمز جدید ذخیره شد. برای ورود بعدی باید از رمز جدید استفاده شود.";
- }catch(e){msg.textContent="ذخیره رمز انجام نشد: "+(e.message||"خطای نامشخص")+"؛ SQL تنظیمات را اجرا کن و دوباره تلاش کن."}
- finally{btn.disabled=false}
 }
 async function publishPlanJson(){
  const msg=$("paJsonMsg"),btn=$("paJsonPublish");msg.textContent="";
@@ -263,10 +222,16 @@ window.downloadPlanPdf=async function(){
   alert("ساخت PDF ناموفق بود؛ فایل خراب دانلود نمی‌شود.\\n"+(error.message||"خطای نامشخص"));
  }finally{if(button){button.disabled=false;button.textContent="ذخیره طرح درس"}}
 };
-window.readSchoolPlan=async id=>{const box=$("portalContent");if(!hasPlanAccess()){planPasswordCard(box,"student");return}const r=await db.from("school_lesson_plans").select("*").eq("id",id).single();if(r.error){alert("طرح درس باز نشد.");return}const p=r.data;studentPlanView="detail";box.innerHTML='<button type="button" class="backBtn pl-screen-only" onclick="returnToStudentSections()">⬅ بازگشت</button><button type="button" class="pa-btn pl-screen-only" onclick="openStudentPlanSubject(\''+studentPlanCurrentType+'\',\''+encodeURIComponent(studentPlanCurrentSubject)+'\')">⬅ بازگشت'+esc(studentPlanCurrentSubject)+'</button><button id="plPdfButton" type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">ذخیره طرح درس</button><span id="plPdfStatus" class="pl-screen-only" role="status" style="display:inline-block;margin:6px;color:#24577f"></span><article class="pl-sheet"><header class="pl-school-header"><div class="pl-school-mark">✦</div><div><h2>مدرسه انقلاب پیری دن</h2><p>طرح درس آموزشی</p></div><div class="pl-school-mark">✦</div></header><div class="pl-doc-title"><h2>'+esc(p.title)+'</h2><div class="pl-meta-grid"><span>پایه: '+(p.grade===2?"دوم":"ششم")+'</span><span>درس: '+esc(p.subject)+'</span><span>نوع: '+typeName(p.plan_type)+'</span><span>سال تحصیلی: '+esc(p.school_year||"")+'</span><span>تاریخ اجرا: '+esc(p.plan_date||"—")+'</span><span>آموزگار: محسن آرامش</span></div></div><div class="pl-content">'+renderPlanContent(p.content)+'</div><footer class="pl-sign">آموزگار: محسن آرامش</footer></article>';scrollToPortalSection()};
-const original=window.openSection;if(original)window.openSection=function(which){if(which==="plans"){const box=$("portalContent");box.classList.remove("hidden");if(hasPlanAccess())studentPlans(box);else planPasswordCard(box,"student");scrollToPortalSection()}else original(which)};
-const login=window.teacherLogin;if(login)window.teacherLogin=async function(){await login();if(!$("teacherData").classList.contains("hidden"))loadAdminPlans()};
- const logout=window.teacherLogout;if(logout)window.teacherLogout=async function(){clearPlanAccess();await logout();if($("planAdmin"))$("planAdmin").style.display="";if($("planJsonPublisher"))$("planJsonPublisher").style.display="";if($("planPasswordManager"))$("planPasswordManager").style.display=""};
+window.readSchoolPlan=async id=>{const box=$("portalContent");const r=await db.from("school_lesson_plans").select("*").eq("id",id).single();if(r.error){alert("طرح درس باز نشد.");return}const p=r.data;studentPlanView="detail";box.innerHTML='<button type="button" class="backBtn pl-screen-only" onclick="returnToStudentSections()">⬅ بازگشت</button><button type="button" class="pa-btn pl-screen-only" onclick="openStudentPlanSubject(\''+studentPlanCurrentType+'\',\''+encodeURIComponent(studentPlanCurrentSubject)+'\')">⬅ بازگشت'+esc(studentPlanCurrentSubject)+'</button><button id="plPdfButton" type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">ذخیره طرح درس</button><span id="plPdfStatus" class="pl-screen-only" role="status" style="display:inline-block;margin:6px;color:#24577f"></span><article class="pl-sheet"><header class="pl-school-header"><div class="pl-school-mark">✦</div><div><h2>مدرسه انقلاب پیری دن</h2><p>طرح درس آموزشی</p></div><div class="pl-school-mark">✦</div></header><div class="pl-doc-title"><h2>'+esc(p.title)+'</h2><div class="pl-meta-grid"><span>پایه: '+(p.grade===2?"دوم":"ششم")+'</span><span>درس: '+esc(p.subject)+'</span><span>نوع: '+typeName(p.plan_type)+'</span><span>سال تحصیلی: '+esc(p.school_year||"")+'</span><span>تاریخ اجرا: '+esc(p.plan_date||"—")+'</span><span>آموزگار: محسن آرامش</span></div></div><div class="pl-content">'+renderPlanContent(p.content)+'</div><footer class="pl-sign">آموزگار: محسن آرامش</footer></article>';scrollToPortalSection()};
+const original=window.openSection;
+if(original)window.openSection=function(which){
+ if(which==="plans"){
+  const box=$("portalContent");box.classList.remove("hidden");
+  box.innerHTML='<div class="pl-lock-card" dir="rtl"><div style="font-size:38px">🔒</div><h2>دسترسی آموزگار</h2><p>طرح درس‌ها فقط از داخل پنل آموزگار قابل مدیریت است.</p><button type="button" class="pa-btn" onclick="showTeacher()">ورود به پنل آموزگار</button></div>';
+  scrollToPortalSection();return;
+ }
+ return original(which);
+};
 const style=document.createElement("style");style.textContent=`.pl-lock-card{margin:16px auto;padding:22px;max-width:520px;text-align:center;background:linear-gradient(145deg,#fff,#eef6ff);border:1px solid #cbdced;border-radius:18px;box-shadow:0 8px 24px #244a7718}.pl-lock-card input{display:block;box-sizing:border-box;width:100%;max-width:340px;margin:14px auto;padding:12px;border:1px solid #b9cadd;border-radius:10px;font:inherit;text-align:center}.pl-lock-card button{font:inherit;padding:11px 18px;border:0;border-radius:10px;background:#2877bd;color:#fff}.pl-lock-card p{line-height:1.9}.pa-field{display:block;width:96%;box-sizing:border-box;padding:11px;margin:9px 0;border:1px solid #cbd8e8;border-radius:10px;font:inherit}.pa-btn{font:inherit;border:0;border-radius:10px;padding:10px 15px;background:#2877bd;color:white;margin:5px}.pa-admin-card{background:#f5f9ff;border:1px solid #d8e6f5;border-radius:13px;padding:13px;margin:10px 0}.pl-head{text-align:center;color:#214b7c}.pl-icon{font-size:42px}.pl-subject-intro{text-align:center;color:#365775;margin:16px 0}.pl-subject-card{min-height:125px}.pl-subject-title{color:#214b7c;text-align:center;margin:18px 0}.pl-grid,.pl-glass-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:18px 0}.pl-card{background:linear-gradient(145deg,#ffffffd9,#eaf4ffd9);color:#23436b;border:1px solid #ffffffc9;border-radius:19px;min-height:115px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;box-shadow:0 8px 22px #244a7718;backdrop-filter:blur(12px)}.pl-card span{font-size:31px}.pl-card small,.pl-glass small{font-size:12px;color:#64748b}.pl-glass{background:linear-gradient(135deg,#ffffffb8,#dceeff9c);border:1px solid #ffffffd9;border-radius:16px;min-height:100px;padding:14px;color:#21436a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;box-shadow:0 8px 24px #244a7720;backdrop-filter:blur(14px)}.pl-glass span{font-size:26px}.pl-glass strong{text-align:center}.pl-sheet{background:linear-gradient(145deg,#ffffffed,#eff7ffed);border:1px solid #ffffff;border-radius:19px;padding:17px;box-shadow:0 10px 26px #244a7718}.pl-content{line-height:2;white-space:normal;margin-top:18px;font-size:16px;overflow-wrap:anywhere;color:#26384b}.pl-school-header{display:flex;align-items:center;justify-content:space-between;text-align:center;padding:10px 8px 15px;border-bottom:3px double #315b82;color:#183d61}.pl-school-header h2{margin:0;font-size:22px}.pl-school-header p{margin:4px 0 0}.pl-school-mark{font-size:25px;color:#b38b42}.pl-doc-title{margin:16px 0;padding:12px;border:1px solid #c8d8e8;border-radius:12px;background:#f2f7fc}.pl-doc-title>h2{text-align:center;color:#173f67;margin:0 0 12px}.pl-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pl-meta-grid span{padding:7px 9px;background:#fff;border:1px solid #dce6ef;border-radius:7px;font-size:13px}.pl-section-heading{color:#174b78;background:#eaf3fb;padding:10px;border-right:4px solid #bd9146;border-radius:7px;font-size:18px}.pl-section-title{color:#24577f;margin:18px 0 8px;padding-bottom:5px;border-bottom:1px solid #d5e1ec;font-size:16px}.pl-paragraph{margin:7px 0}.pl-list{margin:5px 0;padding-right:24px}.pl-list li{margin:5px 0}.pl-table-wrap{overflow-x:auto;margin:10px 0 16px}.pl-table{width:100%;border-collapse:collapse;font-size:13px}.pl-table th,.pl-table td{border:1px solid #aebfd0;padding:8px;text-align:right;vertical-align:top}.pl-table th{background:#e5eff8;color:#173f67}.pl-table tr:nth-child(even) td{background:#f7fafd}.pl-sign{text-align:left;margin-top:25px;padding-top:12px;border-top:1px dashed #9fb2c5;font-weight:bold;color:#214d73}@media print{@page{size:A4;margin:15mm}html,body{background:#fff!important;margin:0!important;padding:0!important}body *{visibility:hidden!important}.pl-sheet,.pl-sheet *{visibility:visible!important}.pl-sheet{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fff!important;color:#000!important;break-inside:auto}.pl-screen-only,.pl-print-btn{display:none!important}.pl-content{font-size:14pt!important;line-height:2!important;color:#000!important}.pl-sheet h2,.pl-sheet p,.pl-sheet small{color:#000!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}`;
 window.setupPlanAdmin=setup;
 document.head.appendChild(style);if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();
