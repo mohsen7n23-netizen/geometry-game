@@ -467,16 +467,15 @@ async function restoreTeacherSession(){
   if(error||!data?.session)return;
   const {data:userData,error:userError}=await db.auth.getUser();
   if(userError||!userData?.user){await db.auth.signOut();return}
-  $("portal")?.classList.add("hidden");
-  $("teacher")?.classList.remove("hidden");
-  $("teacherData")?.classList.remove("hidden");
-  if($("teacherMsg"))$("teacherMsg").textContent="نشست آموزگار فعال است؛ برای خروج از دکمه «خروج» استفاده کنید.";
-  setupTeacherQuickLinks();
-  window.setupExamAdmin?.();
-  window.setupPlanAdmin?.();
-  window.setupTeacherDashboard?.();
-  window.loadExamAdmin?.();
-  await Promise.allSettled([loadResults(),loadGradeGameResults(),loadTeacherPosts()]);
+  // Restore the session through the same role-aware gate used at login.
+  // Never expose the teacher dashboard before checking the account role.
+  $("teacherData")?.classList.add("hidden");
+  if (typeof window.schoolApplyRole === "function") {
+   await window.schoolApplyRole(userData.user);
+  } else {
+   $("teacher")?.classList.add("hidden");
+   $("portal")?.classList.remove("hidden");
+  }
  }catch(e){console.warn("Teacher session restore failed:",e)}
 }
 show("portal");
