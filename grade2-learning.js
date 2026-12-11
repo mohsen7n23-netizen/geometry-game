@@ -97,7 +97,7 @@ const messages=[
 const audioUrl="https://www.roshd.ir/quran/Content/کتاب-گویا-آموزش-قرآن-دوم-دبستان";
 let activeSubject="";let activeLesson=0;
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function styles(){if(document.getElementById("g2learningStyle"))return;const s=document.createElement("style");s.id="g2learningStyle";s.textContent='.g2learn{color:#203b61}.g2learn .subgrid,.g2learn .lessonlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}.g2learn .subject,.g2learn .lessonbtn{display:flex;gap:12px;align-items:center;text-align:right;background:linear-gradient(140deg,#fff,#f1f7ff);color:#24466f;border:1px solid #dce8f6;border-radius:16px;padding:14px;min-height:82px}.g2learn .subject .ico{font-size:32px}.g2learn .lessonbtn{min-height:76px;align-items:center}.g2learn .lessonbtn>span,.g2learn .subject>span:last-child{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;width:100%;line-height:1.8}.g2learn .lessonbtn b,.g2learn .lessonbtn small,.g2learn .subject b,.g2learn .subject small{display:block;width:100%;line-height:1.8;white-space:normal}.g2learn .lessonbtn b,.g2learn .subject b{font-size:16px;font-weight:800;color:#183d68}.g2learn .lessonbtn small,.g2learn .subject small{font-size:13px;color:#60758e}.g2learn .lessonbody>h2{display:block;margin:4px 0 16px;padding:12px 14px;background:#eaf3ff;border-right:4px solid #2874b9;border-radius:10px;line-height:1.9}.g2learn #g2TabBody h3{display:block;margin:16px 0 10px;padding:9px 12px;background:#f0f6ff;border-radius:9px}.g2learn #g2TabBody>p{white-space:pre-line;display:block;margin:0 0 14px;padding:12px 14px;background:#fff;border:1px solid #e0eaf5;border-radius:10px;line-height:2.1}.g2learn .tabs{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.g2learn .tabs button{flex:1;min-width:110px;background:#eaf2ff;color:#24466f;border:1px solid #d5e4f6}.g2learn .tabs button.active{background:#245fa7;color:white}.g2learn .lessonbody{padding:18px;border:1px solid #dce8f6;border-radius:18px;background:#fff;line-height:2}.g2learn .qopt{display:block;width:100%;text-align:right;margin:8px 0;background:#eff5ff;color:#24466f}.g2learn .qopt:disabled{opacity:1}.g2learn .g2quizhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;background:#eef5ff;border-radius:10px}.g2learn .g2progress{height:8px;background:#e3eaf2;border-radius:20px;overflow:hidden;margin:12px 0}.g2learn .g2progress span{display:block;height:100%;background:#2874b9}.g2learn .g2finish{padding:18px;text-align:center;background:#f0f8ff;border-radius:14px}.g2learn #g2next{margin-top:12px}.g2learn #g2next:disabled{opacity:.5;cursor:not-allowed}.g2learn .qopt.good{background:#d8f5e4!important}.g2learn .qopt.bad{background:#ffe1e5!important}.g2learn .q-ayah-block{padding:12px 8px;border-bottom:1px solid #eee}.g2learn .q-ayah-ar{font-family:serif;font-size:25px;line-height:2.1;text-align:center;color:#174c78}.g2learn .q-ayah-fa{color:#c62828!important;font-size:17px;font-weight:700;text-align:right;line-height:2;margin-top:5px;background:#fff5f5;border-right:3px solid #d32f2f;padding:7px 10px;border-radius:7px}.g2learn .q-message-example{margin-top:10px;padding:10px;background:#fff8e8;border-radius:8px;color:#5e4b2c;line-height:1.9}.g2learn .quran-message .q-message-ar{font-family:serif;font-size:23px;color:#174c78;text-align:center;line-height:2}.g2learn .quran-message .q-message-fa{color:#c62828;font-weight:800;font-size:17px;text-align:center}.g2learn .quran-message small{display:block;text-align:center;color:#60758e}.g2learn .quran-word-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.g2learn .quran-word{padding:9px;border:1px solid #dce8f6;border-radius:9px;background:#f8fbff;display:flex;flex-direction:column;gap:5px}.g2learn .quran-word span{font-family:serif;font-size:18px;text-align:right}.g2learn .quran-word b{color:#245fa7;font-size:14px}.g2learn .surah{padding:14px;margin:10px 0;border:1px solid #dce8f6;border-radius:15px;background:#fbfdff}.g2learn .sentence-card{margin:12px 0;padding:14px;border:1px solid #d8e5f3;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(30,70,110,.06)}.g2learn .sentence-word,.g2learn .sentence-meaning{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:10px 12px;border-radius:9px}.g2learn .sentence-word{background:#edf5ff;border-right:4px solid #2874b9}.g2learn .sentence-word span,.g2learn .sentence-meaning span{font-size:12px;color:#62758b}.g2learn .sentence-word b{font-size:18px;color:#183d68}.g2learn .sentence-meaning{background:#f4f8f2;border-right:4px solid #5b9b58}.g2learn .sentence-meaning p{margin:0;color:#315b36;line-height:2}.g2learn .sentence-answer{padding:8px 30px 8px 8px;margin:10px 0 0;background:#fff7f7;border:1px solid #f2cccc;border-radius:10px}.g2learn .sentence-example{color:#c62828!important;font-weight:700;line-height:2.1;padding:5px 2px;border-bottom:1px dashed #efbcbc}.g2learn .sentence-example:last-child{border-bottom:0}.g2learn .arabic{font-family:serif;font-size:25px;line-height:2.2;text-align:center;color:#174c78}.g2learn .muted{font-size:14px}@media(max-width:520px){.g2learn .subgrid,.g2learn .lessonlist{grid-template-columns:1fr}}';document.head.appendChild(s)}
+function styles(){if(document.getElementById("g2learningStyle"))return;const s=document.createElement("style");s.id="g2learningStyle";s.textContent='.g2learn{color:#203b61}.g2learn .subgrid,.g2learn .lessonlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}.g2learn .subject,.g2learn .lessonbtn{display:flex;gap:12px;align-items:center;text-align:right;background:linear-gradient(140deg,#fff,#f1f7ff);color:#24466f;border:1px solid #dce8f6;border-radius:16px;padding:14px;min-height:82px}.g2learn .subject .ico{font-size:32px}.g2learn .lessonbtn{min-height:76px;align-items:center}.g2learn .lessonbtn>span,.g2learn .subject>span:last-child{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;min-width:0;width:100%;line-height:1.8}.g2learn .lessonbtn b,.g2learn .lessonbtn small,.g2learn .subject b,.g2learn .subject small{display:block;width:100%;line-height:1.8;white-space:normal}.g2learn .lessonbtn b,.g2learn .subject b{font-size:16px;font-weight:800;color:#183d68}.g2learn .lessonbtn small,.g2learn .subject small{font-size:13px;color:#60758e}.g2learn .lessonbody>h2{display:block;margin:4px 0 16px;padding:12px 14px;background:#eaf3ff;border-right:4px solid #2874b9;border-radius:10px;line-height:1.9}.g2learn #g2TabBody h3{display:block;margin:16px 0 10px;padding:9px 12px;background:#f0f6ff;border-radius:9px}.g2learn #g2TabBody>p{white-space:pre-line;display:block;margin:0 0 14px;padding:12px 14px;background:#fff;border:1px solid #e0eaf5;border-radius:10px;line-height:2.1}.g2learn .tabs{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.g2learn .tabs button{flex:1;min-width:110px;background:#eaf2ff;color:#24466f;border:1px solid #d5e4f6}.g2learn .tabs button.active{background:#245fa7;color:white}.g2learn .lessonbody{padding:18px;border:1px solid #dce8f6;border-radius:18px;background:#fff;line-height:2}.g2learn .qopt{display:block;width:100%;text-align:right;margin:8px 0;background:#eff5ff;color:#24466f}.g2learn .qopt:disabled{opacity:1}.g2learn .g2quizhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px;background:#eef5ff;border-radius:10px}.g2learn .g2progress{height:8px;background:#e3eaf2;border-radius:20px;overflow:hidden;margin:12px 0}.g2learn .g2progress span{display:block;height:100%;background:#2874b9}.g2learn .g2finish{padding:18px;text-align:center;background:#f0f8ff;border-radius:14px}.g2learn #g2next{margin-top:12px}.g2learn #g2next:disabled{opacity:.5;cursor:not-allowed}.g2learn .qopt.good{background:#d8f5e4!important}.g2learn .qopt.bad{background:#ffe1e5!important}.g2learn .q-ayah-block{padding:12px 8px;border-bottom:1px solid #eee}.g2learn .q-ayah-ar{font-family:serif;font-size:25px;line-height:2.1;text-align:center;color:#174c78}.g2learn .q-ayah-fa{color:#c62828!important;font-size:17px;font-weight:700;text-align:right;line-height:2;margin-top:5px;background:#fff5f5;border-right:3px solid #d32f2f;padding:7px 10px;border-radius:7px}.g2learn .q-message-example{margin-top:10px;padding:10px;background:#fff8e8;border-radius:8px;color:#5e4b2c;line-height:1.9}.g2learn .quran-message .q-message-ar{font-family:serif;font-size:23px;color:#174c78;text-align:center;line-height:2}.g2learn .quran-message .q-message-fa{color:#c62828;font-weight:800;font-size:17px;text-align:center}.g2learn .quran-message small{display:block;text-align:center;color:#60758e}.g2learn .quran-word-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px}.g2learn .quran-word{padding:9px;border:1px solid #dce8f6;border-radius:9px;background:#f8fbff;display:flex;flex-direction:column;gap:5px}.g2learn .quran-word span{font-family:serif;font-size:18px;text-align:right}.g2learn .quran-word b{color:#245fa7;font-size:14px}.g2learn .surah{padding:14px;margin:10px 0;border:1px solid #dce8f6;border-radius:15px;background:#fbfdff}.g2learn .sentence-card{margin:12px 0;padding:14px;border:1px solid #d8e5f3;border-radius:14px;background:#fff;box-shadow:0 2px 8px rgba(30,70,110,.06)}.g2learn .sentence-word,.g2learn .sentence-meaning{display:flex;flex-direction:column;gap:4px;margin:0 0 10px;padding:10px 12px;border-radius:9px}.g2learn .sentence-word{background:#edf5ff;border-right:4px solid #2874b9}.g2learn .sentence-word span,.g2learn .sentence-meaning span{font-size:12px;color:#62758b}.g2learn .sentence-word b{font-size:18px;color:#183d68}.g2learn .sentence-meaning{background:#f4f8f2;border-right:4px solid #5b9b58}.g2learn .sentence-meaning p{margin:0;color:#315b36;line-height:2}.g2learn .sentence-answer{padding:8px 30px 8px 8px;margin:10px 0 0;background:#fff7f7;border:1px solid #f2cccc;border-radius:10px}.g2learn .sentence-example{color:#111!important;font-weight:500;line-height:2.1;padding:5px 2px;border-bottom:1px dashed #ddd}.g2learn .sentence-highlight{color:#d00000!important;font-weight:900}.g2learn .sentence-example:last-child{border-bottom:0}.g2learn .arabic{font-family:serif;font-size:25px;line-height:2.2;text-align:center;color:#174c78}.g2learn .muted{font-size:14px}@media(max-width:520px){.g2learn .subgrid,.g2learn .lessonlist{grid-template-columns:1fr}}';document.head.appendChild(s)}
 function home(box){styles();box.innerHTML='<div class="g2learn"><h2>📚 آموزش‌های پایه دوم</h2><p class="tipbox">هر کتاب را جداگانه انتخاب کن؛ محتوای هر درس متناسب با همان کتاب طراحی شده است.</p><div class="subgrid"><button class="subject" data-sub="persian"><span class="ico">📖</span><span><b>فارسی</b><small>۱۷ درس | آموزش، تمرین و آزمون</small></span></button><button class="subject" data-sub="math"><span class="ico">➗</span><span><b>ریاضی</b><small>موضوع‌های اصلی ریاضی دوم</small></span></button><button class="subject" data-sub="science"><span class="ico">🔬</span><span><b>علوم تجربی</b><small>آموزش و فعالیت‌های علمی</small></span></button><button class="subject" data-sub="quran"><span class="ico">📿</span><span><b>آموزش قرآن</b><small>پیام‌های قرآنی و ۱۳ سوره</small></span></button></div><hr><h3>📚 آموزش‌های تکمیلی منتشرشده توسط آموزگار</h3><div id="postList">در حال دریافت آموزش‌های آموزگار...</div></div>';box.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>openSubject(box,b.dataset.sub));if(typeof window.loadPosts==="function")window.loadPosts("lesson",box);}
 const scienceExperiments=[
 {title:"مشاهده‌ی باغ",materials:"دفتر، مداد و ذره‌بین در صورت دسترسی",steps:"سه گیاه یا جانور را از فاصله‌ی مناسب مشاهده کن؛ ویژگی‌های قابل دیدن را یادداشت کن و به جانداران آسیب نزن.",result:"شباهت‌ها و تفاوت‌های مشاهده‌شده را ثبت کن."},
@@ -220,26 +220,60 @@ function renderTrueFalse(body,sub,i){
  }
 }
 function renderSentencePractice(body,sub,i){
- const x=dataFor(sub)[i],d=x.detail||{},source=String(x.text||"");
- const normalize=v=>String(v||"").replace(/[\\u064B-\\u065F\\u0670\\u200c\\s،؛,.!?؟«»ـ]/g,"").toLowerCase();
- const textKey=normalize(source);
- const selected=(d.words||[]).filter(w=>textKey.includes(normalize(w[0])));
- const words=selected.concat((d.words||[]).filter(w=>!selected.includes(w))).slice(0,10);
- const sourceSentences=(source.match(/[^.!؟؛\\n]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>15);
- const topic=(x.learn||x.title).split(/[،؛.]/)[0].trim();
- const prompts=words.map((entry,n)=>{
-  const word=entry[0],meaning=entry[1];
-  const exact=sourceSentences.find(v=>normalize(v).includes(normalize(word)));
-  const examples=[
-   exact||("در درس «"+x.title+"»، واژه‌ی «"+word+"» به معنی «"+meaning+"» است."),
-   "معنی واژه‌ی «"+word+"» را از متن درس «"+x.title+"» یاد می‌گیریم.",
-   "دانش‌آموزان پس از خواندن درس «"+x.title+"»، واژه‌ی «"+word+"» را در متن پیدا کردند.",
-   "آموختن معنی «"+word+"» به فهم بهتر موضوع درس کمک می‌کند.",
-   "آموزگار از دانش‌آموزان خواست با واژه‌ی «"+word+"» درباره‌ی «"+topic+"» یک جمله‌ی کامل بسازند."
-  ];
-  return {word,meaning,examples};
- });
- body.innerHTML='<section class="surah"><h3>✍️ جمله‌سازی فارسی ـ درس '+(i+1)+'</h3><p>۱۰ واژه از متن همین درس انتخاب شده است. برای هر واژه پنج جمله‌ی نمونه ببین و از آن‌ها برای ساختن جمله‌های تازه کمک بگیر.</p>'+prompts.map((p,n)=>'<article class="sentence-card"><div class="sentence-word"><span>واژه</span><b>'+esc(p.word)+'</b></div><div class="sentence-meaning"><span>معنی واژه</span><p>'+esc(p.meaning)+'</p></div><button type="button" class="showSentence" data-s="'+n+'">نمایش ۵ جمله‌ی نمونه</button><ol class="sentence-answer" id="sentenceAnswer'+n+'" hidden>'+p.examples.map(v=>'<li class="sentence-example">'+esc(v)+'</li>').join("")+'</ol></article>').join("")+'</section>';
+ const x=dataFor(sub)[i],d=x.detail||{};
+ const words=(d.words||[]).slice(0,10);
+ const makeExamples=(word,meaning)=>{
+  const m=String(meaning||"");
+  let lines;
+  if(/کسی که|فردی که|شخصی که|کسی یا جانوری/.test(m)){
+   lines=[
+    word+" با دقّت کارش را انجام داد.",
+    "ما از "+word+" چیزهای زیادی یاد گرفتیم.",
+    word+" به دیگران کمک می‌کند.",
+    "امروز "+word+" را در کتاب خواندم.",
+    "همه از تلاش "+word+" خوشحال شدند."
+   ];
+  }else if(/جایی برای|مکانی برای|محلّی برای|جایگاه/.test(m)){
+   lines=[
+    "ما به "+word+" رفتیم.",
+    word+" جای خوبی برای یادگیری است.",
+    "من در "+word+" چیزهای تازه‌ای دیدم.",
+    "مردم از "+word+" مراقبت می‌کنند.",
+    "امروز درباره‌ی "+word+" صحبت کردیم."
+   ];
+  }else if(/پرنده|جانوری|حیوان|موجود زنده/.test(m)){
+   lines=[
+    word+" در طبیعت زندگی می‌کند.",
+    "من تصویر "+word+" را در کتاب دیدم.",
+    word+" برای پیدا کردن غذا تلاش می‌کند.",
+    "ما درباره‌ی "+word+" چیزهای تازه‌ای آموختیم.",
+    "باید از "+word+" و دیگر جانوران مراقبت کنیم."
+   ];
+  }else if(/شاد|خشنود|دارای|تمیز|پاک|سودمند|نخستین|آگاه|دلیر|زیبا|بزرگ|کوچک|نرم/.test(m)){
+   lines=[
+    "این گل بسیار "+word+" است.",
+    "رفتار "+word+" او را خوشحال کرد.",
+    "من دوست دارم همیشه "+word+" باشم.",
+    "یک دانش‌آموز "+word+" به درس توجه می‌کند.",
+    "امروز درباره‌ی واژه‌ی "+word+" گفت‌وگو کردیم."
+   ];
+  }else{
+   lines=[
+    "من "+word+" را در کتابم خواندم.",
+    "آموزگار درباره‌ی "+word+" توضیح داد.",
+    "امروز "+word+" را در دفترم نوشتم.",
+    "ما درباره‌ی "+word+" در کلاس گفت‌وگو کردیم.",
+    "یاد گرفتن "+word+" برای من جالب بود."
+   ];
+  }
+  return lines;
+ };
+ const prompts=words.map(entry=>({word:entry[0],meaning:entry[1],examples:makeExamples(entry[0],entry[1])}));
+ const markWord=(sentence,word)=>{
+  const safe=esc(sentence),target=esc(word),at=safe.indexOf(target);
+  return at<0?safe:safe.slice(0,at)+'<span class="sentence-highlight">'+target+'</span>'+safe.slice(at+target.length);
+ };
+ body.innerHTML='<section class="surah"><h3>✍️ جمله‌سازی فارسی ـ درس '+(i+1)+'</h3><p>برای هر واژه پنج جمله‌ی کوتاه و ساده ببین. واژه‌ای که با آن جمله ساخته شده، با رنگ قرمز مشخص است.</p>'+prompts.map((p,n)=>'<article class="sentence-card"><div class="sentence-word"><span>واژه</span><b>'+esc(p.word)+'</b></div><div class="sentence-meaning"><span>معنی واژه</span><p>'+esc(p.meaning)+'</p></div><button type="button" class="showSentence" data-s="'+n+'">نمایش ۵ جمله‌ی نمونه</button><ol class="sentence-answer" id="sentenceAnswer'+n+'" hidden>'+p.examples.map(v=>'<li class="sentence-example">'+markWord(v,p.word)+'</li>').join("")+'</ol></article>').join("")+'</section>';
  body.querySelectorAll(".showSentence").forEach(b=>b.onclick=()=>{const a=body.querySelector("#sentenceAnswer"+b.dataset.s);a.hidden=false;b.disabled=true;b.textContent="جمله‌های نمونه نمایش داده شد";});
 }
 function renderInteractiveSet(body,sub,i,mode){
