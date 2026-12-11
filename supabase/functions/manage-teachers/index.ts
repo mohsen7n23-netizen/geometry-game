@@ -53,7 +53,7 @@ const validPermissions = (values: unknown) => Array.isArray(values) && values.le
       password,
       email_confirm: true,
       user_metadata: { display_name: displayName },
-      app_metadata: { role: "teacher", grades, active: true },
+      app_metadata: { role: "teacher", grades, permissions, active: true, display_name: displayName },
     });
     if (error) return json({ error: error.message }, 400);
 
@@ -82,7 +82,7 @@ const validPermissions = (values: unknown) => Array.isArray(values) && values.le
         return {
           id: u.id,
           email: u.email,
-          display_name: u.user_metadata?.display_name || "",
+          display_name: u.app_metadata?.display_name || u.user_metadata?.display_name || "",
           grades: access?.grades || [],
           permissions: access?.permissions || ["reports","exams","roster","plans","content","parentMessages","results"],
           active: access?.active === true && !u.banned_until,
@@ -104,13 +104,13 @@ const validPermissions = (values: unknown) => Array.isArray(values) && values.le
     const email = body.email === undefined ? String(target.user.email || "") : String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     if (!grades || !permissions) return json({ error: "حداقل یک پایه و یک دسترسی معتبر انتخاب کن." }, 400);
-    if (!displayName || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || (password && password.length < 8)) return json({ error: "نام، ایمیل معتبر و در صورت تغییر، رمز حداقل ۸ نویسه لازم است." }, 400);
+    if (!displayName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (password && password.length < 8)) return json({ error: "نام، ایمیل معتبر و در صورت تغییر، رمز حداقل ۸ نویسه لازم است." }, 400);
     const { error: accessError } = await adminClient.from("school_teacher_access").upsert({
       user_id: userId, grades, permissions, active: true, updated_at: new Date().toISOString(),
     });
     if (accessError) return json({ error: accessError.message }, 400);
     const { error } = await adminClient.auth.admin.updateUserById(userId, {
-      app_metadata: { ...target.user.app_metadata, role: "teacher", grades, active: true },
+      app_metadata: { ...target.user.app_metadata, role: "teacher", grades, permissions, active: true, display_name: displayName },
       user_metadata: { ...target.user.user_metadata, display_name: displayName },
       email, ...(password ? { password } : {}),
       ban_duration: "none",
