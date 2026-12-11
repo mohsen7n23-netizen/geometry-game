@@ -114,6 +114,10 @@ async function applyRole(user){
   renderAdmin(admin);return;
  }
  admin.classList.add("hidden");teacher.classList.add("hidden");
+ if(role==="teacher"){
+  if(msg)msg.textContent="پنل آموزگار فعلاً غیرفعال است.";
+  return;
+ }
  if(role==="teacher"&&user.app_metadata?.active!==false){
   teacher.classList.remove("hidden");if(msg)msg.textContent="ورود موفق؛ در حال بررسی پایه‌ها و دسترسی‌های آموزگار...";
   window.setupExamAdmin?.();window.setupPlanAdmin?.();window.setupTeacherDashboard?.();window.loadExamAdmin?.();window.setupTeacherQuickLinks?.();
