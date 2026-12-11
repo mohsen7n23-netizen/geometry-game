@@ -137,9 +137,7 @@ create policy "scoped staff deletes game results" on public.geometry_results
 for delete to authenticated using (grade is null and (auth.jwt()->'app_metadata'->>'role')='admin' or public.school_has_grade(grade));
 
 -- فهرست دانش‌آموزان دیگر از بخش دانش‌آموزی نمایش داده نمی‌شود؛ RPC عمومی قدیمی حذف می‌شود.
-revoke all on function public.student_roster_access(integer,text) from public,anon,authenticated;
 drop function if exists public.student_roster_access(integer,text);
-revoke all on function public.set_school_roster_password(integer,text) from public,anon,authenticated;
 drop function if exists public.set_school_roster_password(integer,text);
 
 -- نمونه ارتقای حساب فعلی مدیر (UUID را از Authentication > Users بردارید):
