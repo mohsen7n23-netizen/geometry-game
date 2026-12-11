@@ -19,6 +19,16 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.content.Intent;
 import android.net.Uri;
+import android.webkit.JavascriptInterface;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.content.ContentValues;
+import android.widget.Toast;
+import java.io.OutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.Base64;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 2048;
@@ -115,6 +125,7 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         webView.setBackgroundColor(0xFFF5F8FC);
         webView.getSettings().setJavaScriptEnabled(true);
+        webView.addJavascriptInterface(new ReportFileBridge(), "AndroidReportBridge");
         webView.getSettings().setDomStorageEnabled(true);
         webView.getSettings().setDatabaseEnabled(true);
         webView.getSettings().setLoadsImagesAutomatically(true);
@@ -156,6 +167,30 @@ public class MainActivity extends Activity {
         });
     }
 
+    private class ReportFileBridge {
+        @JavascriptInterface
+        public boolean saveBase64File(String encoded, String fileName, String mimeType) {
+            try {
+                byte[] data = Base64.getDecoder().decode(encoded);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SchoolReports");
+                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
+                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return false;
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) { if (out == null) throw new IllegalStateException("Output stream unavailable"); out.write(data); }
+                    values.clear(); values.put(MediaStore.MediaColumns.IS_PENDING, 0); getContentResolver().update(uri, values, null, null);
+                } else {
+                    File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "SchoolReports");
+                    if (!dir.exists() && !dir.mkdirs()) return false;
+                    try (FileOutputStream out = new FileOutputStream(new File(dir, fileName))) { out.write(data); }
+                }
+                runOnUiThread(() -> Toast.makeText(MainActivity.this, "کارنامه ذخیره شد", Toast.LENGTH_LONG).show()); return true;
+            } catch (Exception e) { runOnUiThread(() -> Toast.makeText(MainActivity.this, "ذخیره فایل ناموفق بود", Toast.LENGTH_LONG).show()); return false; }
+        }
+    }
     private void openWebsite() {
         showingWelcome = false;
         setContentView(webView);
