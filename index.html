@@ -94,6 +94,7 @@ hr{border:0;border-top:1px solid #e7edf5;margin:22px 0}
 <button onclick="openSection('games')"><span class="menu-icon">🎮</span>بازی‌های آموزشی</button>
 <button onclick="openSection('notices')"><span class="menu-icon">📣</span>اطلاعیه‌ها</button>
 <button onclick="openSection('parentContact')"><span class="menu-icon">💬</span>ارتباط والدین با آموزگار</button>
+<button onclick="openSection('studentRoster')"><span class="menu-icon">👩‍🎓</span>فهرست دانش‌آموزان</button>
 </div></div>
 <div id="portalContent" class="hidden"></div>
 </section><section id="home" class="card hidden"><h2>به بازی خوش آمدی!</h2><p>نام و نام خانوادگی را بنویس و آموزش را شروع کن.</p><input id="name" placeholder="نام و نام خانوادگی"><button onclick="start()">شروع آموزش</button><hr><button onclick="showTeacher()">ورود آموزگار</button></section><section id="lesson" class="card hidden"><p id="count"></p><div class="visual" id="visual"></div><h2 id="title"></h2><p class="lessonText" id="desc"></p><div class="facts" id="facts"></div><p class="tipbox" id="tip"></p><button onclick="move(-1)">قبلی</button><button onclick="move(1)" id="next">بعدی</button></section><section id="quiz" class="card hidden"><p id="qcount"></p><h2 id="q"></h2><div id="opts"></div><p id="feedback"></p><button id="nextq" disabled onclick="advance()">سؤال بعدی</button></section><section id="result" class="card hidden"><h2>🏆 کارنامه بازی هندسه</h2><h3 id="who"></h3><h1 id="score"></h1><p id="stats"></p><button onclick="location.reload()">بازگشت</button></section><section id="teacher" class="card hidden"><h2>🔐 پنل آموزگار</h2><p>ورود فقط برای حساب آموزگار</p><input id="teacherEmail" type="email" placeholder="ایمیل آموزگار"><input id="teacherPassword" type="password" placeholder="رمز عبور"><button onclick="teacherLogin()">ورود</button><button onclick="showPortal()">بازگشت به صفحه اصلی</button><p id="teacherMsg"></p><div id="teacherData" class="hidden"><section class="card"><h3>💬 پیام‌های والدین</h3><button type="button" onclick="loadParentMessages()">مشاهده و به‌روزرسانی پیام‌ها</button><div id="parentMessagesList">برای مشاهده پیام‌ها، دکمه را بزنید.</div></section><h3>کارنامه دانش‌آموزان</h3><button onclick="loadResults()">به‌روزرسانی</button><button onclick="teacherLogout()">خروج</button><div id="resultsTable"></div>
@@ -462,7 +463,7 @@ async function restoreTeacherSession(){
 }
 show("portal");
 setTimeout(restoreTeacherSession,0);
-</script><script src="exams.js?v=17"></script><script src="plans.js?v=19"></script><script src="admin-enhance.js?v=55"></script><script src="teacher-dashboard.js?v=70"></script><script id="jalaliCalendarPatch">
+</script><script src="exams.js?v=17"></script><script src="plans.js?v=19"></script><script src="admin-enhance.js?v=55"></script><script src="teacher-dashboard.js?v=70"></script><script src="student-roster.js?v=1"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
  const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
