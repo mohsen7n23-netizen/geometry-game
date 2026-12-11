@@ -31,7 +31,20 @@ async function loadSubjectRows(id){
  $("srSubjectRows").innerHTML=SUBJECTS[activeStudent.grade].map((subject,i)=>{const a=existing.get(subject);return "<div class='sr-card sr-subject-row' data-subject='"+esc(subject)+"' data-existing-id='"+(a?esc(a.id):"")+"'><b>"+(i+1)+". "+esc(subject)+"</b><div class='sr-grid'><label>ارزشیابی توصیفی<select class='sr-row-rating'><option value=''>انتخاب ارزشیابی</option>"+["خیلی خوب","خوب","قابل قبول","نیازمند تلاش بیشتر"].map(v=>"<option "+(a&&a.descriptive_grade===v?"selected":"")+">"+v+"</option>").join("")+"</select></label><label>توضیحات آموزگار<textarea class='sr-row-note' rows='2' placeholder='توضیح کوتاه درباره پیشرفت دانش‌آموز'>"+esc(a?.teacher_note||"")+"</textarea></label></div></div>";}).join("");
  renderExisting(q.data||[]);
 }
-function renderExisting(items){const box=$("srExisting"),groups=new Map();items.forEach(x=>{const k=x.term||"کارنامه‌های قبلی";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});box.innerHTML="<h4>کارنامه‌های صادرشده و درس‌های آن‌ها</h4>"+(items.length?[...groups.entries()].map(([term,rows])=>"<section class='sr-card'><div class='sr-actions' style='justify-content:space-between'><b>"+esc(term)+"</b><button type='button' data-delete-report='"+esc(term)+"' style='background:#b42318;color:white'>حذف این کارنامه</button></div>"+rows.map(x=>"<div class='sr-card'><b>"+esc(x.subject)+"</b> <span class='sr-rating'>"+esc(x.descriptive_grade)+"</span><p>"+esc(x.teacher_note||"")+"</p><small>"+esc(x.assessment_date||"")+"</small><div class='sr-actions'><button type='button' data-edit-a='"+x.id+"'>ویرایش درس</button><button type='button' data-delete-a='"+x.id+"'>حذف درس</button></div></div>").join("")+"</section>").join(""):"هنوز کارنامه‌ای ثبت نشده است.");box.querySelectorAll("[data-edit-a]").forEach(x=>x.onclick=()=>editAssessment(+x.dataset.editA,items));box.querySelectorAll("[data-delete-a]").forEach(x=>x.onclick=()=>deleteAssessment(+x.dataset.deleteA));box.querySelectorAll("[data-delete-report]").forEach(x=>x.onclick=()=>deleteReportGroup(x.dataset.deleteReport))}
+function renderExisting(items){
+ const box=$("srExisting"),groups=new Map();
+ items.forEach(x=>{const k=x.term||"کارنامه قبلی";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);});
+ box.innerHTML="<h4>کارنامه‌های صادرشده</h4>"+(groups.size?[...groups.entries()].map(([term,rows])=>"<section class='sr-card'><div class='sr-actions' style='align-items:center;justify-content:space-between'><b>📋 "+esc(term)+"</b><div class='sr-actions'><button type='button' data-edit-report='"+esc(term)+"'>✏️ ویرایش کارنامه</button><button type='button' data-delete-report='"+esc(term)+"' style='background:#b42318;color:white'>حذف کارنامه</button></div></div><p class='sr-muted'>"+rows.length+" درس ثبت‌شده</p></section>").join(""):"هنوز کارنامه‌ای برای این ماه یا نوبت ثبت نشده است.");
+ box.querySelectorAll("[data-edit-report]").forEach(x=>x.onclick=()=>editReportGroup(x.dataset.editReport));
+ box.querySelectorAll("[data-delete-report]").forEach(x=>x.onclick=()=>deleteReportGroup(x.dataset.deleteReport));
+}
+async function editReportGroup(term){
+ if(term.startsWith("ماهانه - ")){$("srReportType").value="monthly";$("srReportPeriod").value=term.replace("ماهانه - ","");}
+ else if(term==="نوبت اول")$("srReportType").value="term1";else if(term==="نوبت دوم")$("srReportType").value="term2";
+ $("srReportType").dispatchEvent(new Event("change"));
+ await loadSubjectRows(activeStudent.id);
+ $("srSubjectRows")?.scrollIntoView({behavior:"smooth",block:"start"});
+}
 async function deleteReportGroup(term){if(!confirm("تمام درس‌های ثبت‌شده در «"+term+"» حذف شوند؟"))return;const q=await dbx().from("school_student_assessments").delete().eq("student_id",activeStudent.id).eq("term",term);if(q.error){alert("حذف کارنامه ناموفق بود: "+q.error.message);return}assessmentEditor(activeStudent.id)}
 async function editAssessment(id,items){
  const item=items.find(x=>x.id===id);if(!item)return;
