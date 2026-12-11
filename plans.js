@@ -239,16 +239,41 @@ window.downloadPlanPdf=async function(){
   if(!canvas||canvas.width<300||canvas.height<300)throw new Error("تصویر صفحه برای ساخت PDF کامل نیست.");
   const pdf=new libs.jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
   const pageW=190,pageH=277,pxPerMm=canvas.width/pageW,chunkH=Math.floor(pageH*pxPerMm);
+  // صفحه‌بندی هوشمند: تا حد امکان شکست صفحه را بین بندها و ردیف‌های جدول قرار بده.
+  const sheetRect=sheet.getBoundingClientRect();
+  const scaleY=canvas.height/Math.max(sheet.scrollHeight,sheetRect.height,1);
+  const breaks=new Set([0,canvas.height]);
+  const addBreak=el=>{
+   const r=el.getBoundingClientRect();
+   const top=Math.max(0,Math.round((r.top-sheetRect.top+sheet.scrollTop)*scaleY));
+   const bottom=Math.min(canvas.height,Math.round((r.bottom-sheetRect.top+sheet.scrollTop)*scaleY));
+   if(top>0&&top<canvas.height)breaks.add(top);
+   if(bottom>0&&bottom<canvas.height)breaks.add(bottom);
+  };
+  sheet.querySelectorAll(".pl-content > *").forEach(el=>{
+   addBreak(el);
+   if(el.matches(".pl-table-wrap"))el.querySelectorAll("thead tr,tbody tr,tfoot tr").forEach(addBreak);
+  });
+  const breakPoints=[...breaks].sort((a,b)=>a-b);
   let y=0,page=0;
   while(y<canvas.height){
-   const h=Math.min(chunkH,canvas.height-y);
+   const target=Math.min(y+chunkH,canvas.height);
+   let end=target;
+   if(target<canvas.height){
+    const minEnd=y+Math.floor(chunkH*0.72);
+    const safe=breakPoints.filter(v=>v>y+20&&v<=target&&v>=minEnd);
+    if(safe.length)end=safe[safe.length-1];
+   }
+   if(end<=y)end=target;
+   const h=end-y;
    const part=document.createElement("canvas");part.width=canvas.width;part.height=h;
    const ctx=part.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,part.width,part.height);
    ctx.drawImage(canvas,0,y,canvas.width,h,0,0,canvas.width,h);
    const image=part.toDataURL("image/jpeg",0.94);
    if(page>0)pdf.addPage("a4","portrait");
+   // حاشیه ثابت ۱۰ میلی‌متر در هر صفحه؛ محتوای صفحه دوم هم به لبه نمی‌چسبد.
    pdf.addImage(image,"JPEG",10,10,pageW,h/pxPerMm,undefined,"FAST");
-   y+=h;page++;
+   y=end;page++;
    part.width=1;part.height=1;
   }
   const blob=pdf.output("blob");
