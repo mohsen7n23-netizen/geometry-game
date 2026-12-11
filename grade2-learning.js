@@ -159,18 +159,47 @@ function buildQuestionBank(sub,i){
  return bank.slice(0,25);
 }
 function renderTrueFalse(body,sub,i){
- const x=dataFor(sub)[i],text=x.text||x.learn||x.title;
- const raw=(text.match(/[^.!؟؛]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>18);
+ const x=dataFor(sub)[i],d=x.detail||{words:[]};
+ const source=(sub==="persian"?(x.text||x.learn):(x.learn||x.practice))||x.title;
+ const split=(source.match(/[^.!؟؛\\n]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>18);
+ const unique=[];split.forEach(v=>{if(!unique.includes(v))unique.push(v);});
  const facts=[];
- raw.slice(0,3).forEach((s,n)=>facts.push({q:s.replace(/[.!؟؛]+$/,""),a:true}));
- const title=x.title||"این درس";
- facts.push(
-  {q:"موضوع اصلی این درس «"+title+"» نیست و هیچ ارتباطی با آن ندارد.",a:false},
-  {q:"برای یادگیری این درس، خواندن و دقّت به متن آن مفید است.",a:true},
-  {q:"متن درس و آموزش‌های آن را نباید مرور کنیم.",a:false}
- );
- const items=facts.slice(0,6);let score=0,done=0,locked=false;
- body.innerHTML='<section class="surah"><h3>✅ درست یا نادرست ـ درس '+(i+1)+'</h3><p>برای هر جمله یکی از دو گزینه را انتخاب کن. پاسخ درست سبز و پاسخ نادرست قرمز می‌شود.</p><div class="g2progress"><span id="tfProgress" style="width:0%"></span></div><div id="tfItems"></div><h3 id="tfScore" aria-live="polite"></h3><button id="tfAgain">🔁 تمرین دوباره</button></section>';
+ const add=(q,a)=>{if(q&&facts.length<15&&!facts.some(z=>z.q===q))facts.push({q,a});};
+ const invert=(v)=>{
+  let q=String(v).replace(/[.!؟؛]+$/,"").trim();
+  if(/\\sاست$/.test(q))return q.replace(/\\sاست$/," نیست.");
+  if(/می‌شود$/.test(q))return q.replace(/می‌شود$/,"نمی‌شود.");
+  if(/می‌کنند$/.test(q))return q.replace(/می‌کنند$/,"نمی‌کنند.");
+  if(/می‌کند$/.test(q))return q.replace(/می‌کند$/,"نمی‌کند.");
+  if(/دارد$/.test(q))return q.replace(/دارد$/,"ندارد.");
+  if(/هستند$/.test(q))return q.replace(/هستند$/,"نیستند.");
+  return "برخلاف متن درس، "+q+" درست نیست.";
+ };
+ if(sub==="persian"){
+  unique.slice(0,5).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
+  const words=(d.words||[]).slice(0,5);
+  words.forEach((w,n)=>{
+   if(n<3)add("معنی واژه‌ی «"+w[0]+"»، «"+w[1]+"» است.",true);
+   else{
+    const other=words[(n+1)%words.length];
+    add("معنی واژه‌ی «"+w[0]+"»، «"+(other?other[1]:"معنی دیگری") +"» است.",false);
+   }
+  });
+  const learnFacts=(String(x.learn||"").match(/[^.!؟؛]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>12);
+  learnFacts.slice(0,3).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
+  const topic=x.skill||x.title;
+  add("در درس «"+x.title+"»، آموختن مهارت‌های «"+topic+"» هیچ کمکی به فهم درس نمی‌کند.",false);
+  add("موضوع درس «"+x.title+"» با متن و آموزش آن ارتباطی ندارد.",false);
+ }else{
+  unique.slice(0,8).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
+  unique.slice(0,7).forEach(v=>add(invert(v),false));
+ }
+ while(facts.length<15){
+  const v=unique[facts.length%Math.max(unique.length,1)]||("موضوع درس "+x.title);
+  add(facts.length%2===0?v.replace(/[.!؟؛]+$/,"."):"در درس «"+x.title+"»، این مطلب اهمیت ندارد: "+v,false);
+ }
+ const items=facts.slice(0,15);let score=0,done=0;
+ body.innerHTML='<section class="surah"><h3>✅ درست یا نادرست ـ درس '+(i+1)+'</h3><p>۱۵ جمله از متن، آموزش و معنی واژه‌های درس را بخوان و درست یا نادرست بودن هرکدام را مشخص کن.</p><div class="g2progress"><span id="tfProgress" style="width:0%"></span></div><div id="tfItems"></div><h3 id="tfScore" aria-live="polite"></h3><button id="tfAgain">🔁 تمرین دوباره</button></section>';
  const host=body.querySelector("#tfItems");
  items.forEach((q,n)=>{
   const card=document.createElement("div");card.className="tf-card surah";
@@ -182,27 +211,34 @@ function renderTrueFalse(body,sub,i){
    buttons.forEach(b=>{b.disabled=true;if((b.dataset.v==="true")===q.a)b.classList.add("good");else if(b===btn)b.classList.add("bad");});
    card.querySelector(".tf-feedback").textContent=ok?"آفرین! پاسخ درست است 🌟":("پاسخ درست: "+(q.a?"درست":"نادرست"));
    body.querySelector("#tfProgress").style.width=(done/items.length*100)+"%";
-   if(done===items.length)body.querySelector("#tfScore").textContent="نتیجه: "+score+" پاسخ درست از ۶";
+   if(done===items.length)body.querySelector("#tfScore").textContent="نتیجه: "+score+" پاسخ درست از "+items.length;
   });
   host.appendChild(card);
  });
  body.querySelector("#tfAgain").onclick=()=>renderTrueFalse(body,sub,i);
 }
 function renderSentencePractice(body,sub,i){
- const x=dataFor(sub)[i],d=x.detail||{},words=(d.words||[]).map(w=>w[0]);
- const samples=(d.sentences||[]).slice();
- const prompts=[];
- for(let n=0;n<8;n++){
-  const word=words[n]||words[n%Math.max(words.length,1)]||x.title;
-  const sample=samples[n%samples.length]||"با واژه‌ی «"+word+"» یک جمله‌ی کامل بساز.";
-  let answer;
-  const clean=String(word).replace(/[«»]/g,"");
-  const examples={"زیارت":"ما همراه خانواده به زیارت رفتیم.","کبوتر":"کبوترها در حرم دانه می‌خوردند.","هنرمند":"هنرمند با دقّت و حوصله کار می‌کند.","نقّاشی":"من یک نقّاشی زیبا کشیدم.","فردوسی":"فردوسی شاعر بزرگ ایران است.","شاهنامه":"شاهنامه کتاب ارزشمند فردوسی است.","ایران":"ایران سرزمین زیبای ماست.","پرچم":"پرچم ایران سه رنگ زیبا دارد.","نوروز":"ما عید نوروز را جشن می‌گیریم.","باران":"باران به رشد گیاهان کمک می‌کند.","دانشمند":"دانشمند با دقّت مشاهده و آزمایش می‌کند."};
-  answer=examples[clean]||("من واژه‌ی «"+clean+"» را در جمله‌ی خود به کار می‌برم.");
-  prompts.push({word:clean,ask:sample,answer});
- }
- body.innerHTML='<section class="surah"><h3>✍️ جمله‌سازی ـ درس '+(i+1)+'</h3><p>برای هر واژه جمله بساز؛ سپس پاسخ نمونه را ببین و با جمله‌ی خود مقایسه کن.</p>'+prompts.map((p,n)=>'<article class="surah sentence-card"><b>'+(n+1)+'. واژه: '+esc(p.word)+'</b><p>'+esc(p.ask)+'</p><button type="button" class="showSentence" data-s="'+n+'">نمایش پاسخ نمونه</button><p class="sentence-answer" id="sentenceAnswer'+n+'" hidden>'+esc(p.answer)+'</p></article>').join("")+'</section>';
- body.querySelectorAll(".showSentence").forEach(b=>b.onclick=()=>{const a=body.querySelector("#sentenceAnswer"+b.dataset.s);a.hidden=false;b.disabled=true;b.textContent="پاسخ نمونه نمایش داده شد";});
+ const x=dataFor(sub)[i],d=x.detail||{},source=String(x.text||"");
+ const normalize=v=>String(v||"").replace(/[\\u064B-\\u065F\\u0670\\u200c\\s،؛,.!?؟«»ـ]/g,"").toLowerCase();
+ const textKey=normalize(source);
+ const selected=(d.words||[]).filter(w=>textKey.includes(normalize(w[0])));
+ const words=selected.concat((d.words||[]).filter(w=>!selected.includes(w))).slice(0,10);
+ const sourceSentences=(source.match(/[^.!؟؛\\n]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>15);
+ const topic=(x.learn||x.title).split(/[،؛.]/)[0].trim();
+ const prompts=words.map((entry,n)=>{
+  const word=entry[0],meaning=entry[1];
+  const exact=sourceSentences.find(v=>normalize(v).includes(normalize(word)));
+  const examples=[
+   exact||("در درس «"+x.title+"»، واژه‌ی «"+word+"» به معنی «"+meaning+"» است."),
+   "معنی واژه‌ی «"+word+"» را از متن درس «"+x.title+"» یاد می‌گیریم.",
+   "دانش‌آموزان پس از خواندن درس «"+x.title+"»، واژه‌ی «"+word+"» را در متن پیدا کردند.",
+   "آموختن معنی «"+word+"» به فهم بهتر موضوع درس کمک می‌کند.",
+   "آموزگار از دانش‌آموزان خواست با واژه‌ی «"+word+"» درباره‌ی «"+topic+"» یک جمله‌ی کامل بسازند."
+  ];
+  return {word,meaning,examples};
+ });
+ body.innerHTML='<section class="surah"><h3>✍️ جمله‌سازی فارسی ـ درس '+(i+1)+'</h3><p>۱۰ واژه از متن همین درس انتخاب شده است. برای هر واژه پنج جمله‌ی نمونه ببین و از آن‌ها برای ساختن جمله‌های تازه کمک بگیر.</p>'+prompts.map((p,n)=>'<article class="surah sentence-card"><b>'+(n+1)+'. واژه: '+esc(p.word)+'</b><small>معنی: '+esc(p.meaning)+'</small><button type="button" class="showSentence" data-s="'+n+'">نمایش ۵ جمله‌ی نمونه</button><ol class="sentence-answer" id="sentenceAnswer'+n+'" hidden>'+p.examples.map(v=>'<li>'+esc(v)+'</li>').join("")+'</ol></article>').join("")+'</section>';
+ body.querySelectorAll(".showSentence").forEach(b=>b.onclick=()=>{const a=body.querySelector("#sentenceAnswer"+b.dataset.s);a.hidden=false;b.disabled=true;b.textContent="جمله‌های نمونه نمایش داده شد";});
 }
 function renderInteractiveSet(body,sub,i,mode){
  const x=dataFor(sub)[i],bank=buildQuestionBank(sub,i);
@@ -230,7 +266,7 @@ function lesson(box,sub,i){
  const root=box.querySelector(".g2learn");root.innerHTML='<div class="g2-lesson-nav"><button class="backBtn" id="g2BackLessons">⬅ بازگشت به فهرست درس‌ها</button><button class="backBtn" id="g2BackBooks">📚 بازگشت به کتاب‌ها</button></div><h2>'+labels[sub]+' | درس '+(i+1)+' : '+esc(x.title)+'</h2><div id="g2OneLesson" class="lessonbody"></div>';
  root.querySelector("#g2BackLessons").onclick=()=>openSubject(box,sub);root.querySelector("#g2BackBooks").onclick=()=>home(box);
  const p=root.querySelector("#g2OneLesson");
- p.innerHTML='<div class="tabs"><button class="active" data-tab="learn">📖 آموزش</button><button data-tab="tf">✅ درست یا نادرست</button><button data-tab="sentences">✍️ جمله‌سازی</button><button data-tab="quiz">🧠 ۲۵ نمونه‌سؤال</button></div><div id="g2TabBody"></div>';
+ p.innerHTML='<div class="tabs"><button class="active" data-tab="learn">📖 آموزش</button><button data-tab="tf">✅ درست یا نادرست</button>'+(sub==="persian"?'<button data-tab="sentences">✍️ جمله‌سازی</button>':'')+'<button data-tab="quiz">🧠 ۲۵ نمونه‌سؤال</button></div><div id="g2TabBody"></div>';
  const body=p.querySelector("#g2TabBody");
 
  function showLearn(){
@@ -245,7 +281,7 @@ function lesson(box,sub,i){
     '<article class="surah"><h3>۳. معنی واژگان درس</h3><table><thead><tr><th>ردیف</th><th>واژه</th><th>معنی</th></tr></thead><tbody>'+d.words.slice(0,15).map((w,n)=>'<tr><td>'+(n+1)+'</td><td><b>'+esc(w[0])+'</b></td><td>'+esc(w[1])+'</td></tr>').join('')+'</tbody></table></article>'+
     '<article class="surah"><h3>۴. واژگان املایی مهم</h3><table><thead><tr><th>ردیف</th><th>کلمه‌ی املایی</th></tr></thead><tbody>'+d.spell.slice(0,15).map((w,n)=>'<tr><td>'+(n+1)+'</td><td><b>'+esc(w)+'</b></td></tr>').join('')+'</tbody></table></article>'+
     '<article class="surah"><h3>۵. تمرین‌های تکمیلی و درک مطلب</h3><ol>'+((d.tasks||[]).map(t=>'<li style="margin:8px 0">'+esc(t)+'</li>').join('')||'<li>برای این درس تمرین تکمیلی ثبت نشده است.</li>')+'</ol></article>'+
-    '<article class="surah"><h3>۶. جمله‌سازی اختصاصی</h3><ol>'+((d.sentences||[]).map(t=>'<li style="margin:8px 0">'+esc(t)+'</li>').join('')||'<li>با سه واژه‌ی تازه‌ی درس جمله بساز.</li>')+'</ol></article>'+
+    '<article class="surah"><h3>۶. تمرین جمله‌سازی</h3><p>برای جمله‌سازی به بخش «جمله‌سازی» برو؛ در آن بخش ۱۰ واژه از متن همین درس و پنج جمله‌ی نمونه برای هر واژه قرار دارد.</p></article>'+
     '<article class="surah"><b>۷. جمع‌بندی فارسی</b><p>مفهوم درس را با زبان خود توضیح بده، معنی واژه‌ها را مرور کن و کلمات املایی را درست بنویس.</p></article>';
   }else if(sub==="math"){
    content+='<article class="surah"><b>نکات مهم ریاضی</b><ul>'+sentences.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ul></article>'+
