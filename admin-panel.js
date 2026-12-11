@@ -69,6 +69,21 @@ async function loadTeachers(){
   box.querySelectorAll("[data-toggle]").forEach(b=>b.onclick=async()=>{const card=b.closest("[data-user]"),status=card.querySelector(".ad-status"),deactivate=b.textContent.includes("غیرفعال");if(!confirm(deactivate?"این حساب آموزگار غیرفعال شود؟":"این حساب آموزگار دوباره فعال شود؟"))return;b.disabled=true;try{await invoke(deactivate?"deactivate":"activate",{user_id:card.dataset.user});status.textContent=deactivate?"حساب غیرفعال شد.":"حساب فعال شد.";await loadTeachers()}catch(e){status.textContent="خطا: "+e.message;b.disabled=false}});
  }catch(e){box.textContent="دریافت فهرست آموزگاران انجام نشد: "+(e.message||"خطای نامشخص")+"؛ ابتدا تابع امن manage-teachers را در Supabase منتشر کن."}
 }
+function restrictGradeControls(grades){
+ const allowed=new Set((grades||[]).map(Number));
+ const ids=["postGrade","paGrade","rsGrade","rsFilter","exGrade","srGradeFilter","raGrade","managePostGrade"];
+ ids.forEach(id=>{
+  const select=$(id);if(!select)return;
+  const current=String(select.value);
+  [...select.options].forEach(option=>{
+   if(["2","6"].includes(option.value)&&!allowed.has(Number(option.value)))option.remove();
+  });
+  if(["2","6"].includes(current)&&!allowed.has(Number(current))){
+   const next=[...select.options].find(o=>allowed.has(Number(o.value)));
+   if(next)select.value=next.value;
+  }
+ });
+}
 async function applyRole(user){
  const admin=ensureAdminPanel(),teacher=$("teacherData"),msg=$("teacherMsg");
  if(!admin||!teacher||!user)return;
@@ -83,6 +98,14 @@ async function applyRole(user){
   window.setupExamAdmin?.();window.setupPlanAdmin?.();window.setupTeacherDashboard?.();window.loadExamAdmin?.();window.setupTeacherQuickLinks?.();
   const grades=(user.app_metadata?.grades||[]).map(Number).filter(g=>g===2||g===6);
   window.schoolTeacherGrades=grades;
+  restrictGradeControls(grades);
+  const teacherRoot=$("teacherData");
+  if(teacherRoot&&!teacherRoot.dataset.gradeWatch){
+   teacherRoot.dataset.gradeWatch="1";
+   const gradeObserver=new MutationObserver(()=>restrictGradeControls(grades));
+   gradeObserver.observe(teacherRoot,{childList:true,subtree:true});
+  }
+  setTimeout(()=>restrictGradeControls(grades),350);
   await Promise.allSettled([window.loadResults?.(),window.loadGradeGameResults?.(),window.loadTeacherPosts?.()]);
   return;
  }
