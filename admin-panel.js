@@ -119,7 +119,7 @@ async function applyRole(user){
    return;
   }
   const grades=(teacherAccess.grades||[]).map(Number).filter(g=>g===2||g===6);
-  window.schoolTeacherGrades=grades;window.schoolTeacherPermissions=(teacherAccess.permissions||["reports","exams","roster","plans","content","parentMessages","results"]).filter(x=>["reports","exams","roster","plans","content","parentMessages","results"].includes(x));
+  window.schoolTeacherGrades=grades;window.schoolTeacherName=String(user.app_metadata?.display_name||user.user_metadata?.display_name||"آموزگار");window.schoolTeacherPermissions=(teacherAccess.permissions||["reports","exams","roster","plans","content","parentMessages","results"]).filter(x=>["reports","exams","roster","plans","content","parentMessages","results"].includes(x));
   if(!grades.length){if(msg)msg.textContent="برای این حساب پایه فعالی تعریف نشده است.";return;}restrictGradeControls(grades);
   const teacherRoot=$("teacherData");
   if(teacherRoot&&!teacherRoot.dataset.gradeWatch){
