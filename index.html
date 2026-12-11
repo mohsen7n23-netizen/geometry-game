@@ -542,7 +542,7 @@ setTimeout(restoreTeacherSession,0);
  window.backFromTeacherDashboard=function(){const data=document.getElementById("teacherData"),login=document.getElementById("teacher");if(data)data.classList.add("hidden");if(login){login.classList.remove("hidden");login.scrollIntoView({behavior:"smooth",block:"start"});}};function teacherHome(){window.backFromTeacherDashboard()}
  function scan(){
   const content=document.getElementById("portalContent");
-  ensure(content,"بازگشت",()=>{if(content?.querySelector(".role-choice")&&typeof window.backToGradeChoice==="function"){window.backToGradeChoice();return}if(typeof window.backStudentPage==="function"&&window.backStudentPage())return;studentMenu()},"student-root");
+  ensure(content,"بازگشت",()=>{if(!content||content.classList.contains("hidden"))return;const internal=[...content.querySelectorAll("button.backBtn:not(.universal-back),button.portal-menu-back:not(.universal-back)")].find(b=>!b.disabled&&!b.hidden&&b.getClientRects().length>0);if(internal){internal.click();return}if(content.querySelector(".role-choice")&&typeof window.backToGradeChoice==="function"){window.backToGradeChoice();return}if(typeof window.backStudentPage==="function"&&window.backStudentPage())return;studentMenu()},"student-root");
   const data=document.getElementById("teacherData");
   ensure(data,"بازگشت",()=>{window.backFromTeacherDashboard()},"teacher-root");
   const screens=[["home","بازگشت",()=>window.showPortal?.()],["lesson","بازگشت",()=>window.showPortal?.()],["quiz","بازگشت",()=>window.showPortal?.()],["result","بازگشت",()=>window.showPortal?.()],["teacher","بازگشت",()=>window.backTeacherToPrevious?.()]];
