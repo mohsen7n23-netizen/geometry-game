@@ -29,9 +29,14 @@ import java.io.OutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import android.util.Base64;
+import org.json.JSONObject;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 2048;
+    private static final int REPORT_SAVE_REQUEST = 2049;
+    private byte[] pendingReportBytes;
+    private String pendingReportMime;
+    private String pendingReportName;
     private static final String SITE_URL = "https://mohsen7n23-netizen.github.io/geometry-game/";
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
@@ -140,14 +145,14 @@ public class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String host = uri.getHost();
-                if (host != null && (host.equals("mohsen7n23-netizen.github.io") || host.endsWith(".supabase.co"))) {
+                if ("https".equals(uri.getScheme()) && "mohsen7n23-netizen.github.io".equals(host)) {
                     return false;
                 }
                 if ("https".equals(uri.getScheme()) && host != null) {
-                    view.loadUrl(uri.toString());
+                    try { startActivity(new Intent(Intent.ACTION_VIEW, uri)); } catch (Exception ignored) {}
                     return true;
                 }
-                return false;
+                return true;
             }
         });
 
@@ -171,41 +176,40 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean saveBase64File(String encoded, String fileName, String mimeType) {
             try {
+                if (encoded == null || encoded.length() > 24 * 1024 * 1024) return false;
                 byte[] data = Base64.decode(encoded, Base64.DEFAULT);
-                String safeName = fileName == null ? "school-report" : fileName.replaceAll("[^\\p{L}\\p{N}._-]", "_");
-                if (safeName.isEmpty()) safeName = "school-report";
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    ContentValues values = new ContentValues();
-                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
-                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType == null ? "application/octet-stream" : mimeType);
-                    values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SchoolReports");
-                    values.put(MediaStore.MediaColumns.IS_PENDING, 1);
-                    Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) throw new IllegalStateException("MediaStore insert failed");
+                String safeName = (fileName == null || fileName.trim().isEmpty()) ? "school-report" : fileName;
+                pendingReportBytes = data;
+                pendingReportName = safeName;
+                pendingReportMime = (mimeType == null) ? "application/octet-stream" : mimeType;
+                runOnUiThread(() -> {
                     try {
-                        try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
-                            if (out == null) throw new IllegalStateException("Output stream unavailable");
-                            out.write(data);
-                            out.flush();
-                        }
-                        ContentValues complete = new ContentValues();
-                        complete.put(MediaStore.MediaColumns.IS_PENDING, 0);
-                        if (getContentResolver().update(uri, complete, null, null) <= 0) {
-                            throw new IllegalStateException("Could not finalize saved file");
-                        }
-                    } catch (Exception writeError) {
-                        getContentResolver().delete(uri, null, null);
-                        throw writeError;
+                        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType(pendingReportMime);
+                        intent.putExtra(Intent.EXTRA_TITLE, pendingReportName);
+                        startActivityForResult(intent, REPORT_SAVE_REQUEST);
+                    } catch (Exception e) {
+                        pendingReportBytes = null;
+                        notifyReportSave(false, "باز کردن پنجره انتخاب محل ذخیره ممکن نشد.");
                     }
-                } else {
-                    File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "SchoolReports");
-                    if (!dir.exists() && !dir.mkdirs()) return false;
-                    try (FileOutputStream out = new FileOutputStream(new File(dir, fileName))) { out.write(data); }
-                }
-                runOnUiThread(() -> Toast.makeText(MainActivity.this, "کارنامه ذخیره شد", Toast.LENGTH_LONG).show()); return true;
-            } catch (Exception e) { runOnUiThread(() -> Toast.makeText(MainActivity.this, "ذخیره فایل ناموفق بود", Toast.LENGTH_LONG).show()); return false; }
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
         }
     }
+
+    private void notifyReportSave(boolean success, String message) {
+        if (webView != null) {
+            String script = "if(window.onAndroidReportSaveResult)window.onAndroidReportSaveResult("
+                    + success + "," + JSONObject.quote(message) + ")";
+            runOnUiThread(() -> webView.evaluateJavascript(script, null));
+        }
+        runOnUiThread(() -> Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show());
+    }
+
     private void openWebsite() {
         showingWelcome = false;
         setContentView(webView);
@@ -223,6 +227,28 @@ public class MainActivity extends Activity {
             Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
             fileCallback.onReceiveValue(result);
             fileCallback = null;
+        }
+        if (requestCode == REPORT_SAVE_REQUEST) {
+            boolean saved = false;
+            String message = "ذخیره کارنامه لغو شد.";
+            try {
+                if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingReportBytes != null) {
+                    try (OutputStream out = getContentResolver().openOutputStream(data.getData(), "w")) {
+                        if (out == null) throw new IllegalStateException("Output stream unavailable");
+                        out.write(pendingReportBytes);
+                        out.flush();
+                    }
+                    saved = true;
+                    message = "کارنامه در محل انتخاب‌شده ذخیره شد.";
+                }
+            } catch (Exception e) {
+                message = "ذخیره فایل انجام نشد؛ لطفاً محل دیگری انتخاب کنید.";
+            } finally {
+                pendingReportBytes = null;
+                pendingReportName = null;
+                pendingReportMime = null;
+            }
+            notifyReportSave(saved, message);
         }
     }
 
