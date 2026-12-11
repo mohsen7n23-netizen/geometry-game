@@ -547,7 +547,7 @@ setTimeout(restoreTeacherSession,0);
  }
  function scan(){
   const content=document.getElementById("portalContent");
-  ensure(content,"بازگشت",()=>{if(window.backStudentPage&&window.backStudentPage())return;const local=[...content.querySelectorAll("button")].find(b=>b!==content.querySelector(":scope > .universal-back")&&(/backBtn/.test(b.className)||/بازگشت/.test(b.textContent)));if(local){local.click();return}studentMenu()},"student-root");
+  ensure(content,"بازگشت",()=>{if(typeof window.backStudentPage==="function"&&window.backStudentPage())return;studentMenu()},"student-root");
   const data=document.getElementById("teacherData");
   ensure(data,"بازگشت",()=>{const backs=[...data.querySelectorAll(".universal-back")].filter(b=>b!==data.querySelector(":scope > .universal-back"));const local=backs.find(b=>b.dataset.universalBack.startsWith("teacher-subpanel-"))||backs.find(b=>b.dataset.universalBack.startsWith("teacher-panel-"));if(local){local.click();return}teacherHome()},"teacher-root");
   const screens=[["home","بازگشت",()=>window.showPortal?.()],["lesson","بازگشت",()=>window.showPortal?.()],["quiz","بازگشت",()=>window.showPortal?.()],["result","بازگشت",()=>window.showPortal?.()],["teacher","بازگشت",()=>window.showPortal?.()]];
