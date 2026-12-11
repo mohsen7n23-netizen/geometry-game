@@ -110,8 +110,16 @@ async function applyRole(user){
  if(!admin||!teacher||!user)return;
  const role=user.app_metadata?.role;
  if(role==="admin"){
-  teacher.classList.add("hidden");admin.classList.remove("hidden");if(msg)msg.textContent="ورود موفق؛ پنل مدیریت فعال است.";
-  renderAdmin(admin);return;
+  admin.classList.add("hidden");
+  teacher.classList.remove("hidden");
+  if(msg)msg.textContent="ورود موفق؛ پنل مدیریت مدرسه فعال است.";
+  window.setupExamAdmin?.();
+  window.setupPlanAdmin?.();
+  window.setupTeacherDashboard?.();
+  window.loadExamAdmin?.();
+  window.setupTeacherQuickLinks?.();
+  await Promise.allSettled([window.loadResults?.(),window.loadGradeGameResults?.(),window.loadTeacherPosts?.()]);
+  return;
  }
  admin.classList.add("hidden");teacher.classList.add("hidden");
  if(role==="teacher"){
