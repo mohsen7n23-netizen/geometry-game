@@ -52,3 +52,92 @@ revoke all on function public.set_school_roster_password(integer,text) from publ
 grant execute on function public.set_school_roster_password(integer,text) to authenticated;
 revoke all on function public.student_roster_access(integer,text) from public;
 grant execute on function public.student_roster_access(integer,text) to anon,authenticated;
+
+-- کارنامه اختصاصی دانش‌آموز: رمز مجزا برای هر دانش‌آموز
+create table if not exists public.school_student_report_passwords (
+ student_id bigint primary key references public.school_students(id) on delete cascade,
+ password_hash text not null,
+ updated_at timestamptz not null default now()
+);
+alter table public.school_student_report_passwords enable row level security;
+revoke all on public.school_student_report_passwords from anon,authenticated;
+grant select,insert,update,delete on public.school_student_report_passwords to authenticated;
+drop policy if exists "teacher manages student report passwords" on public.school_student_report_passwords;
+create policy "teacher manages student report passwords"
+on public.school_student_report_passwords for all to authenticated
+using((auth.jwt()->'app_metadata'->>'role')='teacher')
+with check((auth.jwt()->'app_metadata'->>'role')='teacher');
+
+create or replace function public.set_student_report_password(p_student_id bigint,p_password text)
+returns boolean language plpgsql security definer set search_path=public,extensions as $$
+begin
+ if auth.uid() is null or (auth.jwt()->'app_metadata'->>'role')<>'teacher' then
+  raise exception 'اجازه انجام این کار را ندارید.';
+ end if;
+ if p_password is null or length(trim(p_password))<6 then
+  raise exception 'رمز کارنامه باید حداقل ۶ نویسه داشته باشد.';
+ end if;
+ if not exists(select 1 from public.school_students where id=p_student_id) then
+  raise exception 'دانش‌آموز پیدا نشد.';
+ end if;
+ insert into public.school_student_report_passwords(student_id,password_hash,updated_at)
+ values(p_student_id,extensions.crypt(p_password,extensions.gen_salt('bf')),now())
+ on conflict(student_id) do update
+ set password_hash=excluded.password_hash,updated_at=now();
+ return true;
+end; $$;
+
+create or replace function public.student_report_access(
+ p_grade integer,
+ p_first_name text,
+ p_last_name text,
+ p_national_id text,
+ p_password text
+) returns jsonb language plpgsql security definer set search_path=public,extensions as $$
+declare
+ matched_id bigint;
+ report_json jsonb;
+begin
+ if p_grade not in (2,6) or p_password is null then
+  return jsonb_build_object('ok',false,'message','اطلاعات واردشده صحیح نیست.');
+ end if;
+ if nullif(trim(p_national_id),'') is not null then
+  select s.id into matched_id
+  from public.school_students s
+  where s.grade=p_grade and s.national_id=trim(p_national_id)
+  limit 1;
+ elsif nullif(trim(p_first_name),'') is not null and nullif(trim(p_last_name),'') is not null then
+  select s.id into matched_id
+  from public.school_students s
+  where s.grade=p_grade
+   and lower(trim(s.first_name))=lower(trim(p_first_name))
+   and lower(trim(s.last_name))=lower(trim(p_last_name))
+  limit 1;
+ else
+  return jsonb_build_object('ok',false,'message','اطلاعات واردشده صحیح نیست.');
+ end if;
+ if matched_id is null or not exists(
+  select 1 from public.school_student_report_passwords p
+  where p.student_id=matched_id
+   and extensions.crypt(p_password,p.password_hash)=p.password_hash
+ ) then
+  return jsonb_build_object('ok',false,'message','اطلاعات واردشده صحیح نیست یا رمز کارنامه هنوز تعیین نشده است.');
+ end if;
+ select jsonb_build_object(
+  'id',s.id,'grade',s.grade,'first_name',s.first_name,'last_name',s.last_name,
+  'assessments',coalesce((
+   select jsonb_agg(jsonb_build_object(
+    'subject',a.subject,'term',a.term,'descriptive_grade',a.descriptive_grade,
+    'teacher_note',a.teacher_note,'assessment_date',a.assessment_date
+   ) order by a.assessment_date desc,a.id desc)
+   from public.school_student_assessments a where a.student_id=s.id
+  ),'[]'::jsonb)
+ ) into report_json
+ from public.school_students s where s.id=matched_id;
+ return jsonb_build_object('ok',true,'student',report_json);
+end; $$;
+
+revoke all on function public.set_student_report_password(bigint,text) from public,anon;
+grant execute on function public.set_student_report_password(bigint,text) to authenticated;
+revoke all on function public.student_report_access(integer,text,text,text,text) from public;
+grant execute on function public.student_report_access(integer,text,text,text,text) to anon,authenticated;
