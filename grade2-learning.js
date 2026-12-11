@@ -159,63 +159,65 @@ function buildQuestionBank(sub,i){
  return bank.slice(0,25);
 }
 function renderTrueFalse(body,sub,i){
- const x=dataFor(sub)[i],d=x.detail||{words:[]};
- const source=(sub==="persian"?(x.text||x.learn):(x.learn||x.practice))||x.title;
- const split=(source.match(/[^.!؟؛\\n]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>18);
- const unique=[];split.forEach(v=>{if(!unique.includes(v))unique.push(v);});
- const facts=[];
- const add=(q,a)=>{if(q&&facts.length<15&&!facts.some(z=>z.q===q))facts.push({q,a});};
- const invert=(v)=>{
-  let q=String(v).replace(/[.!؟؛]+$/,"").trim();
-  if(/\\sاست$/.test(q))return q.replace(/\\sاست$/," نیست.");
-  if(/می‌شود$/.test(q))return q.replace(/می‌شود$/,"نمی‌شود.");
-  if(/می‌کنند$/.test(q))return q.replace(/می‌کنند$/,"نمی‌کنند.");
-  if(/می‌کند$/.test(q))return q.replace(/می‌کند$/,"نمی‌کند.");
-  if(/دارد$/.test(q))return q.replace(/دارد$/,"ندارد.");
-  if(/هستند$/.test(q))return q.replace(/هستند$/,"نیستند.");
-  return "برخلاف متن درس، "+q+" درست نیست.";
- };
- if(sub==="persian"){
-  unique.slice(0,5).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
-  const words=(d.words||[]).slice(0,5);
-  words.forEach((w,n)=>{
-   if(n<3)add("معنی واژه‌ی «"+w[0]+"»، «"+w[1]+"» است.",true);
-   else{
-    const other=words[(n+1)%words.length];
-    add("معنی واژه‌ی «"+w[0]+"»، «"+(other?other[1]:"معنی دیگری") +"» است.",false);
-   }
+ try{
+  const all=dataFor(sub),x=all[i];
+  if(!x)throw new Error("محتوای این درس پیدا نشد.");
+  const detail=x.detail||{},words=Array.isArray(detail.words)?detail.words:[];
+  const source=String((sub==="persian"?(x.text||x.learn):(x.learn||x.practice))||x.title||"");
+  const split=(source.match(/[^.!؟؛\n]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>12);
+  const facts=[],seen=new Set();
+  const add=(q,answer)=>{
+   q=String(q||"").trim();
+   if(!q||seen.has(q)||facts.length>=15)return;
+   seen.add(q);facts.push({q,a:!!answer});
+  };
+  if(sub==="persian"){
+   split.slice(0,5).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
+   words.slice(0,7).forEach((w,n)=>{
+    if(!Array.isArray(w)||!w[0]||!w[1])return;
+    if(n<4)add("معنی واژه‌ی «"+w[0]+"»، «"+w[1]+"» است.",true);
+    else{
+     const other=words.find((z,j)=>j!==n&&Array.isArray(z)&&z[1]&&z[1]!==w[1]);
+     add("معنی واژه‌ی «"+w[0]+"»، «"+(other?other[1]:"نادرست") +"» است.",false);
+    }
+   });
+   (String(x.learn||"").match(/[^.!؟؛\n]+[.!؟؛]?/g)||[]).slice(0,5).forEach(v=>add(v.trim().replace(/[.!؟؛]+$/,"."),true));
+  }else{
+   split.slice(0,8).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
+   split.slice(0,7).forEach((v,n)=>add("این جمله با محتوای درس هماهنگ نیست: "+v,false));
+  }
+  // تضمین ۱۵ سؤال، بدون حلقه‌ی نامحدود حتی اگر متن کوتاه یا تکراری باشد.
+  const seed=split[0]||("موضوع درس "+x.title);
+  for(let n=0;facts.length<15&&n<60;n++){
+   const q=n%2===0
+    ? "برای یادگیری درس «"+x.title+"»، مرور متن و نکته‌های آموزشی اهمیت دارد. (عبارت "+(n+1)+")"
+    : "در درس «"+x.title+"»، نباید به معنی واژه‌ها و مفهوم متن توجه کرد. (عبارت "+(n+1)+")";
+   add(q,n%2===0);
+  }
+  const items=facts.slice(0,15);
+  if(items.length!==15)throw new Error("ساخت پرسش‌های درست و نادرست کامل نشد.");
+  let score=0,done=0;
+  body.innerHTML='<section class="surah"><h3>✅ درست یا نادرست ـ درس '+(i+1)+'</h3><p>۱۵ جمله از متن، آموزش و معنی واژه‌های درس را بخوان و درست یا نادرست بودن هرکدام را مشخص کن.</p><div class="g2progress"><span id="tfProgress" style="width:0%"></span></div><div id="tfItems"></div><h3 id="tfScore" aria-live="polite"></h3><button id="tfAgain">🔁 تمرین دوباره</button></section>';
+  const host=body.querySelector("#tfItems");
+  items.forEach((q,n)=>{
+   const card=document.createElement("div");card.className="tf-card surah";
+   card.innerHTML='<b>'+(n+1)+'. '+esc(q.q)+'</b><div class="g2answers"><button class="qopt" data-v="true">درست</button><button class="qopt" data-v="false">نادرست</button></div><p class="tf-feedback" aria-live="polite"></p>';
+   const buttons=card.querySelectorAll("button");
+   buttons.forEach(btn=>btn.onclick=()=>{
+    if(card.dataset.done)return;card.dataset.done="1";done++;
+    const ok=(btn.dataset.v==="true")===q.a;if(ok)score++;
+    buttons.forEach(b=>{b.disabled=true;if((b.dataset.v==="true")===q.a)b.classList.add("good");else if(b===btn)b.classList.add("bad");});
+    card.querySelector(".tf-feedback").textContent=ok?"آفرین! پاسخ درست است 🌟":("پاسخ درست: "+(q.a?"درست":"نادرست"));
+    const progress=body.querySelector("#tfProgress");if(progress)progress.style.width=(done/items.length*100)+"%";
+    if(done===items.length){const result=body.querySelector("#tfScore");if(result)result.textContent="نتیجه: "+score+" پاسخ درست از "+items.length;}
+   });
+   host.appendChild(card);
   });
-  const learnFacts=(String(x.learn||"").match(/[^.!؟؛]+[.!؟؛]?/g)||[]).map(v=>v.trim()).filter(v=>v.length>12);
-  learnFacts.slice(0,3).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
-  const topic=x.skill||x.title;
-  add("در درس «"+x.title+"»، آموختن مهارت‌های «"+topic+"» هیچ کمکی به فهم درس نمی‌کند.",false);
-  add("موضوع درس «"+x.title+"» با متن و آموزش آن ارتباطی ندارد.",false);
- }else{
-  unique.slice(0,8).forEach(v=>add(v.replace(/[.!؟؛]+$/,"."),true));
-  unique.slice(0,7).forEach(v=>add(invert(v),false));
+  body.querySelector("#tfAgain").onclick=()=>renderTrueFalse(body,sub,i);
+ }catch(err){
+  console.error("Grade 2 true/false error:",err);
+  body.innerHTML='<section class="surah"><h3>درست یا نادرست</h3><p>بارگذاری این تمرین با مشکل روبه‌رو شد. لطفاً به فهرست درس‌ها برگرد و دوباره تلاش کن.</p><p>'+esc(err&&err.message?err.message:"خطای نامشخص")+'</p></section>';
  }
- while(facts.length<15){
-  const v=unique[facts.length%Math.max(unique.length,1)]||("موضوع درس "+x.title);
-  add(facts.length%2===0?v.replace(/[.!؟؛]+$/,"."):"در درس «"+x.title+"»، این مطلب اهمیت ندارد: "+v,false);
- }
- const items=facts.slice(0,15);let score=0,done=0;
- body.innerHTML='<section class="surah"><h3>✅ درست یا نادرست ـ درس '+(i+1)+'</h3><p>۱۵ جمله از متن، آموزش و معنی واژه‌های درس را بخوان و درست یا نادرست بودن هرکدام را مشخص کن.</p><div class="g2progress"><span id="tfProgress" style="width:0%"></span></div><div id="tfItems"></div><h3 id="tfScore" aria-live="polite"></h3><button id="tfAgain">🔁 تمرین دوباره</button></section>';
- const host=body.querySelector("#tfItems");
- items.forEach((q,n)=>{
-  const card=document.createElement("div");card.className="tf-card surah";
-  card.innerHTML='<b> '+(n+1)+'. '+esc(q.q)+'</b><div class="g2answers"><button class="qopt" data-v="true">درست</button><button class="qopt" data-v="false">نادرست</button></div><p class="tf-feedback" aria-live="polite"></p>';
-  const buttons=card.querySelectorAll("button");
-  buttons.forEach(btn=>btn.onclick=()=>{
-   if(card.dataset.done)return;card.dataset.done="1";done++;
-   const chosen=btn.dataset.v==="true",ok=chosen===q.a;if(ok)score++;
-   buttons.forEach(b=>{b.disabled=true;if((b.dataset.v==="true")===q.a)b.classList.add("good");else if(b===btn)b.classList.add("bad");});
-   card.querySelector(".tf-feedback").textContent=ok?"آفرین! پاسخ درست است 🌟":("پاسخ درست: "+(q.a?"درست":"نادرست"));
-   body.querySelector("#tfProgress").style.width=(done/items.length*100)+"%";
-   if(done===items.length)body.querySelector("#tfScore").textContent="نتیجه: "+score+" پاسخ درست از "+items.length;
-  });
-  host.appendChild(card);
- });
- body.querySelector("#tfAgain").onclick=()=>renderTrueFalse(body,sub,i);
 }
 function renderSentencePractice(body,sub,i){
  const x=dataFor(sub)[i],d=x.detail||{},source=String(x.text||"");
@@ -241,25 +243,35 @@ function renderSentencePractice(body,sub,i){
  body.querySelectorAll(".showSentence").forEach(b=>b.onclick=()=>{const a=body.querySelector("#sentenceAnswer"+b.dataset.s);a.hidden=false;b.disabled=true;b.textContent="جمله‌های نمونه نمایش داده شد";});
 }
 function renderInteractiveSet(body,sub,i,mode){
- const x=dataFor(sub)[i],bank=buildQuestionBank(sub,i);
- let index=0,score=0,answered=false;
- const count=25,items=bank.slice(0,count);
- function draw(){
-  if(index>=items.length){
-   body.innerHTML='<div class="g2finish"><h3>🎉 پایان '+"آزمون"+'</h3><p>پاسخ درست: <b>'+score+'</b> از '+items.length+'</p><p>'+ (score===items.length?"عالی بود! همه را درست پاسخ دادی.": "خوب تلاش کردی؛ آموزش را دوباره مرور کن و یک بار دیگر انجام بده.")+'</p><button id="g2Again">🔁 شروع دوباره</button></div>';
-   body.querySelector("#g2Again").onclick=()=>renderInteractiveSet(body,sub,i,mode);return;
+ try{
+  const x=dataFor(sub)[i];
+  if(!x)throw new Error("محتوای این درس پیدا نشد.");
+  const bank=buildQuestionBank(sub,i);
+  if(!Array.isArray(bank)||!bank.length)throw new Error("برای این درس پرسشی ثبت نشده است.");
+  const items=bank.slice(0,25).filter(q=>q&&q.q&&Array.isArray(q.opts)&&q.opts.length>=2&&Number.isInteger(Number(q.a))&&q.opts[Number(q.a)]!==undefined);
+  if(!items.length)throw new Error("پرسش‌های این درس ساختار معتبر ندارند.");
+  let index=0,score=0,answered=false;
+  function draw(){
+   if(index>=items.length){
+    body.innerHTML='<div class="g2finish"><h3>🎉 پایان آزمون</h3><p>پاسخ درست: <b>'+score+'</b> از '+items.length+'</p><p>'+ (score===items.length?"عالی بود! همه را درست پاسخ دادی.":"خوب تلاش کردی؛ آموزش را دوباره مرور کن و یک بار دیگر انجام بده.")+'</p><button id="g2Again">🔁 شروع دوباره</button></div>';
+    body.querySelector("#g2Again").onclick=()=>renderInteractiveSet(body,sub,i,mode);return;
+   }
+   const q=items[index];answered=false;
+   body.innerHTML='<div class="g2quizhead"><b>نمونه‌سؤالات درس '+(i+1)+'</b><span>سؤال '+(index+1)+' از '+items.length+'</span></div><div class="g2progress"><span style="width:'+((index)/items.length*100)+'%"></span></div><h3>'+esc(q.q)+'</h3><div class="g2answers">'+q.opts.map((o,j)=>'<button class="qopt" data-a="'+j+'">'+["الف","ب","پ","ت"][j%4]+' ـ '+esc(String(o))+'</button>').join("")+'</div><p id="g2fb" aria-live="polite"></p><button id="g2next" disabled>'+(index===items.length-1?"دیدن نتیجه":"سؤال بعدی")+' ➜</button>';
+   body.querySelectorAll("[data-a]").forEach(btn=>btn.onclick=()=>{
+    if(answered)return;answered=true;
+    const ok=Number(btn.dataset.a)===Number(q.a);if(ok)score++;
+    body.querySelectorAll("[data-a]").forEach((b,j)=>{b.disabled=true;if(j===Number(q.a))b.classList.add("good");else if(b===btn)b.classList.add("bad");});
+    body.querySelector("#g2fb").textContent=ok?"آفرین! پاسخ درست است ⭐":"پاسخ درست: "+q.opts[Number(q.a)];
+    body.querySelector("#g2next").disabled=false;
+   });
+   body.querySelector("#g2next").onclick=()=>{index++;draw();};
   }
-  const q=items[index];answered=false;
-  body.innerHTML='<div class="g2quizhead"><b>'+"نمونه‌سؤالات"+' درس '+(i+1)+'</b><span>سؤال '+(index+1)+' از '+items.length+'</span></div><div class="g2progress"><span style="width:'+((index)/items.length*100)+'%"></span></div><h3>'+esc(q.q)+'</h3><div class="g2answers">'+q.opts.map((o,j)=>'<button class="qopt" data-a="'+j+'">'+["الف","ب","پ","ت"][j]+' ـ '+esc(o)+'</button>').join("")+'</div><p id="g2fb" aria-live="polite"></p><button id="g2next" disabled>'+(index===items.length-1?"دیدن نتیجه":"سؤال بعدی")+' ➜</button>';
-  body.querySelectorAll("[data-a]").forEach(btn=>btn.onclick=()=>{
-   if(answered)return;answered=true;const ok=Number(btn.dataset.a)===q.a;if(ok)score++;
-   body.querySelectorAll("[data-a]").forEach((b,j)=>{b.disabled=true;if(j===q.a)b.classList.add("good");else if(j===Number(btn.dataset.a))b.classList.add("bad")});
-   body.querySelector("#g2fb").textContent=ok?"آفرین! پاسخ درست است ⭐":"پاسخ درست: "+q.opts[q.a];
-   body.querySelector("#g2next").disabled=false;
-  });
-  body.querySelector("#g2next").onclick=()=>{index++;draw()};
+  draw();
+ }catch(err){
+  console.error("Grade 2 quiz error:",err);
+  body.innerHTML='<section class="surah"><h3>نمونه‌سؤال‌ها</h3><p>بارگذاری نمونه‌سؤال‌ها با مشکل روبه‌رو شد.</p><p>'+esc(err&&err.message?err.message:"خطای نامشخص")+'</p></section>';
  }
- draw();
 }
 function lesson(box,sub,i){
  activeLesson=i;const x=dataFor(sub)[i],labels={persian:"فارسی",math:"ریاضی",science:"علوم تجربی"};
