@@ -255,17 +255,28 @@ window.downloadPlanPdf=async function(){
   if(!blob||blob.size<2000)throw new Error("فایل PDF خروجی ناقص است و ذخیره نشد.");
   const head=new Uint8Array(await blob.slice(0,5).arrayBuffer());
   if(String.fromCharCode(...head)!=="%PDF-")throw new Error("ساختار فایل PDF معتبر نیست.");
-  const url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download=title+".pdf";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),60000);
-  if(status)status.textContent="PDF ساخته شد؛ فایل را در پوشه دانلودها باز کن.";
+  const fileName=title+".pdf";
+  if(window.AndroidReportBridge&&typeof window.AndroidReportBridge.saveBase64File==="function"){
+   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("خواندن فایل PDF ناموفق بود."));reader.readAsDataURL(blob)});
+   const encoded=String(dataUrl).split(",")[1]||"";
+   const accepted=window.AndroidReportBridge.saveBase64File(encoded,fileName,"application/pdf");
+   if(!accepted)throw new Error("ارسال فایل به پنجره ذخیره گوشی ناموفق بود.");
+   if(button)button.textContent="در انتظار انتخاب محل ذخیره...";
+   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{delete window.onAndroidReportSaveResult;reject(new Error("پاسخی از پنجره ذخیره گوشی دریافت نشد."))},120000);window.onAndroidReportSaveResult=(ok,message)=>{clearTimeout(timer);delete window.onAndroidReportSaveResult;if(ok)resolve(message);else reject(new Error(message||"ذخیره لغو یا ناموفق شد."))}});
+   if(status)status.textContent="✅ طرح درس در حافظه دستگاه ذخیره شد.";
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download=fileName;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+   setTimeout(()=>URL.revokeObjectURL(url),60000);
+   if(status)status.textContent="PDF ساخته شد؛ فایل را در پوشه دانلودها ذخیره کن.";
+  }
  }catch(error){
   console.error("PDF generation error:",error);
   if(status)status.textContent="ساخت PDF انجام نشد: "+(error.message||"خطای نامشخص");
   alert("ساخت PDF ناموفق بود؛ فایل خراب دانلود نمی‌شود.\\n"+(error.message||"خطای نامشخص"));
- }finally{if(button){button.disabled=false;button.textContent="ذخیره طرح درس"}}
+ }finally{if(button){button.disabled=false;button.textContent="📄 ذخیره طرح درس در دستگاه"}}
 };
-window.readSchoolPlan=async id=>{const box=$("portalContent");if(!hasPlanAccess()){planPasswordCard(box,"student");return}const r=await db.from("school_lesson_plans").select("*").eq("id",id).single();if(r.error){alert("طرح درس باز نشد.");return}const p=r.data;studentPlanView="detail";box.innerHTML='<button type="button" class="backBtn pl-screen-only" onclick="returnToStudentSections()">⬅ بازگشت</button><button type="button" class="pa-btn pl-screen-only" onclick="openStudentPlanSubject(\''+studentPlanCurrentType+'\',\''+encodeURIComponent(studentPlanCurrentSubject)+'\')">⬅ بازگشت'+esc(studentPlanCurrentSubject)+'</button><button id="plPdfButton" type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">ذخیره طرح درس</button><span id="plPdfStatus" class="pl-screen-only" role="status" style="display:inline-block;margin:6px;color:#24577f"></span><article class="pl-sheet"><header class="pl-school-header"><div class="pl-school-mark">✦</div><div><h2>مدرسه انقلاب پیری دن</h2><p>طرح درس آموزشی</p></div><div class="pl-school-mark">✦</div></header><div class="pl-doc-title"><h2>'+esc(p.title)+'</h2><div class="pl-meta-grid"><span>پایه: '+(p.grade===2?"دوم":"ششم")+'</span><span>درس: '+esc(p.subject)+'</span><span>نوع: '+typeName(p.plan_type)+'</span><span>سال تحصیلی: '+esc(p.school_year||"")+'</span><span>تاریخ اجرا: '+esc(p.plan_date||"—")+'</span><span>آموزگار: محسن آرامش</span></div></div><div class="pl-content">'+renderPlanContent(p.content)+'</div><footer class="pl-sign">آموزگار: محسن آرامش</footer></article>';scrollToPortalSection()};
+window.readSchoolPlan=async id=>{const box=$("portalContent");if(!hasPlanAccess()){planPasswordCard(box,"student");return}const r=await db.from("school_lesson_plans").select("*").eq("id",id).single();if(r.error){alert("طرح درس باز نشد.");return}const p=r.data;studentPlanView="detail";box.innerHTML='<button type="button" class="backBtn pl-screen-only" onclick="returnToStudentSections()">⬅ بازگشت</button><button type="button" class="pa-btn pl-screen-only" onclick="openStudentPlanSubject(\''+studentPlanCurrentType+'\',\''+encodeURIComponent(studentPlanCurrentSubject)+'\')">⬅ بازگشت'+esc(studentPlanCurrentSubject)+'</button><button id="plPdfButton" type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">📄 ذخیره طرح درس در دستگاه</button> <button type="button" class="pa-btn pl-screen-only" onclick="downloadPlanPdf()">🖨️ چاپ / ذخیره PDF</button><span id="plPdfStatus" class="pl-screen-only" role="status" style="display:inline-block;margin:6px;color:#24577f"></span><article class="pl-sheet"><header class="pl-school-header"><div class="pl-school-mark">✦</div><div><h2>مدرسه انقلاب پیری دن</h2><p>طرح درس آموزشی</p></div><div class="pl-school-mark">✦</div></header><div class="pl-doc-title"><h2>'+esc(p.title)+'</h2><div class="pl-meta-grid"><span>پایه: '+(p.grade===2?"دوم":"ششم")+'</span><span>درس: '+esc(p.subject)+'</span><span>نوع: '+typeName(p.plan_type)+'</span><span>سال تحصیلی: '+esc(p.school_year||"")+'</span><span>تاریخ اجرا: '+esc(p.plan_date||"—")+'</span><span>آموزگار: محسن آرامش</span></div></div><div class="pl-content">'+renderPlanContent(p.content)+'</div><footer class="pl-sign">آموزگار: محسن آرامش</footer></article>';scrollToPortalSection()};
 const original=window.openSection;if(original)window.openSection=function(which){if(which==="plans"){const box=$("portalContent");box.classList.remove("hidden");if(hasPlanAccess())studentPlans(box);else planPasswordCard(box,"student");scrollToPortalSection()}else original(which)};
 const login=window.teacherLogin;if(login)window.teacherLogin=async function(){await login();if(!$("teacherData").classList.contains("hidden"))loadAdminPlans()};
  const logout=window.teacherLogout;if(logout)window.teacherLogout=async function(){clearPlanAccess();await logout();if($("planAdmin"))$("planAdmin").style.display="";if($("planJsonPublisher"))$("planJsonPublisher").style.display="";if($("planPasswordManager"))$("planPasswordManager").style.display=""};
