@@ -74,7 +74,8 @@ function renderReport(s){
  const header="<header class='sr-school-head'><div class='sr-ministry'>وزارت آموزش و پرورش کشور</div><div class='sr-school-sub'>اداره کل آموزش و پرورش سیستان و بلوچستان</div><div class='sr-school-sub'>کارشناسی سنجش و ارزشیابی راسک</div><h2>مدرسه انقلاب پیری دن</h2><div class='sr-report-caption'>کارنامه توصیفی دانش‌آموز</div></header>";
  const issueDate="<div class='sr-issue-top'>تاریخ صدور: <b>"+today+"</b></div>";
  const meta="<div class='sr-student-meta'><span><b>نام و نام خانوادگی دانش‌آموز:</b> "+esc(s.first_name+" "+s.last_name)+"</span><span><b>پایه تحصیلی:</b> "+(s.grade===2?"دوم":"ششم")+"</span><span><b>نام پدر / سرپرست:</b> "+esc(s.father_name||"ثبت نشده")+"</span><span><b>نام آموزگار:</b> محسن آرامش</span></div>";
- const pages=order.map((key,index)=>"<article class='sr-report sr-report-page' data-report-page='"+index+"'>"+header+issueDate+meta+"<h3 class='sr-term-title'>"+(key.startsWith("ماهانه - ")?"کارنامه ماهانه "+esc(key.replace("ماهانه - ","")):key==="نوبت اول"?"کارنامه نوبت اول":key==="نوبت دوم"?"کارنامه نوبت دوم":"کارنامه "+esc(key))+"</h3>"+(key.startsWith("ماهانه - ")?"<div class='sr-absence-line'>تعداد غیبت‌های این ماه: <b>"+esc(groups.get(key)[0]?.monthly_absences??0)+"</b></div>":"")+"<table class='sr-grade-table'><thead><tr><th style='width:8%'>ردیف</th><th style='width:22%'>نام درس</th><th style='width:25%'>ارزشیابی توصیفی</th><th>توضیحات آموزگار</th></tr></thead><tbody>"+groups.get(key).map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.subject)+"</td><td><b>"+esc(x.descriptive_grade)+"</b></td><td>"+esc(x.teacher_note||"—")+"</td></tr>").join("")+"</tbody></table><footer class='sr-signature'><div class='sr-teacher-sign'>امضای آموزگار<br><br><b>محسن آرامش</b></div><div class='sr-stamp-area'><span class='sr-stamp-label'>مهر مدرسه</span><div class='sr-stamp' aria-label='محل خالی مهر مدرسه'></div></div><div class='sr-principal-sign'>امضای مدیر<br><br><b>یاسین محمدحسنی</b></div></footer><div class='sr-print-date'>تاریخ چاپ: "+today+"</div><div class='sr-actions sr-screen-actions'><button type='button' data-print-report='"+index+"'>🖨️ چاپ همین کارنامه</button><button type='button' data-save-pdf='"+index+"'>📄 ذخیره PDF</button><button type='button' data-save-image='"+index+"'>🖼️ ذخیره تصویر</button></div></article>").join("");
+ const subjectOrder=s.grade===2?["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی","وضعیت انضباط"]:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","کار و فناوری","تفکر و پژوهش","هنر","تربیت بدنی","وضعیت انضباط"];
+ const pages=order.map((key,index)=>{const rows=[...groups.get(key)].sort((x,y)=>{const ix=subjectOrder.indexOf(x.subject),iy=subjectOrder.indexOf(y.subject);return (ix<0?999:ix)-(iy<0?999:iy)});return "<article class='sr-report sr-report-page' data-report-page='"+index+"'>"+header+issueDate+meta+"<h3 class='sr-term-title'>"+(key.startsWith("ماهانه - ")?"کارنامه ماهانه "+esc(key.replace("ماهانه - ","")):key==="نوبت اول"?"کارنامه نوبت اول":key==="نوبت دوم"?"کارنامه نوبت دوم":"کارنامه "+esc(key))+"</h3>"+(key.startsWith("ماهانه - ")?"<div class='sr-absence-line'>تعداد غیبت‌های این ماه: <b>"+esc(groups.get(key)[0]?.monthly_absences??0)+"</b></div>":"")+"<table class='sr-grade-table'><thead><tr><th style='width:8%'>ردیف</th><th style='width:22%'>نام درس</th><th style='width:25%'>ارزشیابی توصیفی</th><th>توضیحات آموزگار</th></tr></thead><tbody>"+rows.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.subject)+"</td><td><b>"+esc(x.descriptive_grade)+"</b></td><td>"+esc(x.teacher_note||"—")+"</td></tr>").join("")+"</tbody></table><footer class='sr-signature'><div class='sr-teacher-sign'>امضای آموزگار<br><br><b>محسن آرامش</b></div><div class='sr-stamp-area'><span class='sr-stamp-label'>مهر مدرسه</span><div class='sr-stamp' aria-label='محل خالی مهر مدرسه'></div></div><div class='sr-principal-sign'>امضای مدیر<br><br><b>یاسین محمدحسنی</b></div></footer><div class='sr-print-date'>تاریخ چاپ: "+today+"</div><div class='sr-actions sr-screen-actions'><button type='button' data-print-report='"+index+"'>🖨️ چاپ همین کارنامه</button><button type='button' data-save-pdf='"+index+"'>📄 ذخیره PDF</button><button type='button' data-save-image='"+index+"'>🖼️ ذخیره تصویر</button></div></article>";}).join("");
  box.innerHTML="<button class='backBtn sr-screen-actions' type='button' onclick='closeStudentRoster()'>بازگشت</button>"+(pages||"<div class='sr-report'><p class='sr-card' style='text-align:center'>هنوز کارنامه‌ای برای این دانش‌آموز صادر نشده است.</p></div>")+"<div class='sr-actions sr-screen-actions'><button type='button' onclick='window.print()'>🖨️ چاپ همه کارنامه‌ها</button></div>";
  box.querySelectorAll("[data-print-report]").forEach(b=>b.onclick=()=>{box.querySelectorAll(".sr-report-page").forEach(p=>p.classList.toggle("sr-print-target",p.dataset.reportPage===b.dataset.printReport));document.body.classList.add("sr-print-one");window.print()});
  box.querySelectorAll("[data-save-pdf]").forEach(b=>b.onclick=()=>exportReportFile(b.dataset.savePdf,"pdf",b));
@@ -89,33 +90,21 @@ async function loadReportLibrary(url){
  if(!window[key])window[key]=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error("بارگذاری ابزار ساخت فایل ناموفق بود."));document.head.appendChild(s)});
  await window[key];
 }
+async function blobBase64(blob){return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]||"");reader.onerror=reject;reader.readAsDataURL(blob)})}
 async function exportReportFile(index,format,button){
- const page=[...document.querySelectorAll(".sr-report-page")].find(x=>x.dataset.reportPage===String(index));
- if(!page)return;
+ const page=[...document.querySelectorAll(".sr-report-page")].find(x=>x.dataset.reportPage===String(index));if(!page)return;
  const old=button.textContent;button.disabled=true;button.textContent="در حال آماده‌سازی فایل...";
  try{
   await loadReportLibrary("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
   const canvas=await html2canvas(page,{scale:2,backgroundColor:"#ffffff",useCORS:true,scrollX:0,scrollY:0});
-  let blob,name;
-  if(format==="png"){
-   blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));
-   name="کارنامه-"+index+".png";
-  }else{
-   await loadReportLibrary("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
-   const {jsPDF}=window.jspdf;
-   const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});
-   const image=canvas.toDataURL("image/jpeg",0.94),w=190,h=canvas.height*w/canvas.width;
-   pdf.addImage(image,"JPEG",10,5,w,Math.min(h,287),"","FAST");
-   blob=pdf.output("blob");name="کارنامه-"+index+".pdf";
-  }
+  let blob,name,mime;
+  if(format==="png"){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));name="کارنامه-"+index+".png";mime="image/png"}
+  else{await loadReportLibrary("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});const image=canvas.toDataURL("image/jpeg",0.94),w=190,h=canvas.height*w/canvas.width;pdf.addImage(image,"JPEG",10,5,w,Math.min(h,287),"","FAST");blob=pdf.output("blob");name="کارنامه-"+index+".pdf";mime="application/pdf"}
   if(!blob)throw new Error("ساخت فایل انجام نشد.");
-  const file=new File([blob],name,{type:format==="png"?"image/png":"application/pdf"});
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"کارنامه دانش‌آموز"});return}
-  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>{try{URL.revokeObjectURL(url)}catch(e){}},60000);
-  button.textContent="فایل آماده شد";
- }catch(e){console.error("Report export failed:",e);alert("ذخیره فایل انجام نشد. اتصال اینترنت را بررسی و دوباره تلاش کن. اگر پنجره اشتراک‌گذاری باز شد، «ذخیره در دستگاه» را انتخاب کن.");}
- finally{button.disabled=false;if(button.textContent==="در حال آماده‌سازی فایل...")button.textContent=old}
+  if(window.AndroidReportBridge&&typeof window.AndroidReportBridge.saveBase64File==="function"){const ok=window.AndroidReportBridge.saveBase64File(await blobBase64(blob),name,mime);if(!ok)throw new Error("ذخیره در پوشه دانلودهای گوشی انجام نشد.");button.textContent="در پوشه دانلودها ذخیره شد";return}
+  const file=new File([blob],name,{type:mime});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"کارنامه دانش‌آموز"});button.textContent="فایل ارسال شد";return}
+  const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;link.style.display="none";document.body.appendChild(link);link.click();link.remove();button.textContent="درخواست دانلود ارسال شد";setTimeout(()=>URL.revokeObjectURL(url),60000);
+ }catch(e){console.error(e);alert("ذخیره فایل انجام نشد: "+(e.message||"خطای ناشناخته"))}finally{button.disabled=false;if(button.textContent==="در حال آماده‌سازی فایل...")button.textContent=old}
 }
 function setup(){css();teacherSetup();const grid=$("portalMenu")?.querySelector(".portalGrid");if(grid&&!grid.querySelector('[data-student-report],button[onclick*="studentReport"]')){const b=document.createElement("button");b.type="button";b.dataset.studentReport="1";b.innerHTML="<span class='menu-icon'>📋</span>کارنامه دانش‌آموز";b.onclick=studentEntry;grid.appendChild(b)}}
 const mo=new MutationObserver(setup);mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});setInterval(setup,1200);
