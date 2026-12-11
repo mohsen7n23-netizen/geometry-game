@@ -99,7 +99,7 @@ function restrictGradeControls(grades){
 function restrictTeacherButtons(){
  const allowed=new Set(window.schoolTeacherPermissions||[]);
  const map={"td-results":"results","td-exams":"exams","td-plans":"plans","td-notices":"content","td-homework":"content","td-schedule":"content","td-education":"content","td-parent-messages":"parentMessages","td-roster":"roster","td-student-reports":"reports"};
- document.querySelectorAll("#teacherData .teacher-nav button[data-id]").forEach(b=>{const p=map[b.dataset.id];if(p)b.hidden=!allowed.has(p)});document.querySelectorAll("#teacherQuickLinks button[data-quick-permission]").forEach(b=>{b.hidden=!allowed.has(b.dataset.quickPermission)});
+ document.querySelectorAll("#teacherData .teacher-nav button[data-id]").forEach(b=>{const p=map[b.dataset.id];if(b.dataset.id==="td-results")b.hidden=!(allowed.has("results")||allowed.has("exams"));else if(p)b.hidden=!allowed.has(p)});document.querySelectorAll("#td-results [data-report]").forEach(b=>{b.hidden=b.dataset.report==="game"?!allowed.has("results"):!allowed.has("exams")});document.querySelectorAll("#teacherQuickLinks button[data-quick-permission]").forEach(b=>{b.hidden=!allowed.has(b.dataset.quickPermission)});
 }
 async function applyRole(user){
  const admin=ensureAdminPanel(),teacher=$("teacherData"),msg=$("teacherMsg");
