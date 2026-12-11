@@ -95,7 +95,7 @@ function setup(){
   // انتقال خودکار به ابتدای زیر‌بخش انتخاب‌شده
   requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));
  }
- buttons.forEach(b=>b.onclick=()=>show(b.dataset.id));
+ buttons.forEach(b=>b.onclick=()=>{if(b.dataset.id==="td-roster"){window.openTeacherRoster?.();return}show(b.dataset.id)});
  show("td-results");window.loadOnlineExamReports?.();
  const builder=$("manualExamBuilder");
  if(builder&&!exam.dataset.examLayoutReady){
