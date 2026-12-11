@@ -151,10 +151,19 @@ const baseLessons={
 5:[["فارسی","از متن، پیام اصلی و دو شاهد برای آن پیدا کن."],["ریاضی","در کسرهای هم‌مخرج، صورت‌ها را برای جمع با هم جمع می‌کنیم."],["علوم","انرژی به شکل‌های گوناگون مانند نور، گرما و حرکت دیده می‌شود."] ],
 6:[["فارسی","متن را بخوان؛ واژه‌های مهم، معنی بیت‌ها و پیام درس را یادداشت کن."],["ریاضی","عددهای اعشاری را با ارزش مکانی دهم، صدم و هزارم مقایسه کن."],["علوم","در یک مدار ساده، باتری، سیم و لامپ اجزای اصلی هستند."] ]
 };
+function scrollSchoolSection(target){
+ if(typeof target==="string")target=$(target);
+ if(!target)return;
+ target.style.scrollMarginTop="16px";
+ const go=()=>{if(!target.isConnected)return;const y=target.getBoundingClientRect().top+window.pageYOffset-12;window.scrollTo({top:Math.max(0,y),behavior:"smooth"});};
+ requestAnimationFrame(()=>requestAnimationFrame(go));
+ setTimeout(go,250);setTimeout(go,650);
+}
+window.scrollSchoolSection=scrollSchoolSection;
 function scrollToPortalSection(){
  const target=$("portalContent");
  if(!target||target.classList.contains("hidden"))return;
- requestAnimationFrame(()=>target.scrollIntoView({behavior:"smooth",block:"start"}));
+ scrollSchoolSection(target);
 }
 function addPortalMenuBack(box){
  if(!box||box.querySelector(":scope > .portal-menu-back"))return;
@@ -165,7 +174,7 @@ function addPortalMenuBack(box){
  back.addEventListener("click",()=>{
   box.classList.add("hidden");
   const menu=$("portalMenu");menu.classList.remove("hidden");
-  requestAnimationFrame(()=>menu.scrollIntoView({behavior:"smooth",block:"start"}));
+  scrollSchoolSection(menu)
  });
  box.insertBefore(back,box.firstChild);
 }
@@ -464,7 +473,7 @@ async function restoreTeacherSession(){
 }
 show("portal");
 setTimeout(restoreTeacherSession,0);
-</script><script src="exams.js?v=17"></script><script src="plans.js?v=19"></script><script src="admin-enhance.js?v=55"></script><script src="teacher-dashboard.js?v=70"></script><script src="student-roster.js?v=1"></script><script src="student-reports.js?v=2"></script><script id="jalaliCalendarPatch">
+</script><script src="exams.js?v=17"></script><script src="plans.js?v=19"></script><script src="admin-enhance.js?v=55"></script><script src="teacher-dashboard.js?v=70"></script><script src="student-roster.js?v=2"></script><script src="student-reports.js?v=3"></script><script id="jalaliCalendarPatch">
 (function(){
  const fmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{year:"numeric",month:"long",day:"numeric"});
  const monthFmt=new Intl.DateTimeFormat("fa-IR-u-ca-persian",{month:"long"});
