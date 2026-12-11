@@ -38,7 +38,9 @@ function renderAdmin(root){
  adminReady=true;
  root.innerHTML=`
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>🛡️ پنل مدیریت مدرسه</h2><button type="button" id="adminLogout">خروج از حساب مدیریت</button></div>
- <p class="ad-muted">در این بخش می‌توانی حساب آموزگاران را تعریف کنی و دسترسی آن‌ها را به پایه دوم یا ششم محدود کنی.</p>
+ <p class="ad-muted">از این بخش، مدیر مدرسه می‌تواند برای آموزگاران حساب ورود با ایمیل و رمز اختصاصی بسازد، پایه مجاز و دکمه‌های قابل‌دسترسی را تعیین کند و مشخصات را ویرایش یا حذف کند.</p>
+ <button type="button" id="adminTeacherManagerBtn" style="display:block;width:100%;min-height:62px;background:linear-gradient(135deg,#17477d,#2877bd);font-weight:bold">👩‍🏫 تعریف و مدیریت آموزگاران</button>
+ <div id="adminTeacherManager" hidden>
  <section class="ad-box"><h3>➕ تعریف آموزگار جدید</h3>
  <div class="ad-grid"><label>نام و نام خانوادگی<input id="adName" autocomplete="name" placeholder="نام آموزگار"></label><label>ایمیل آموزگار<input id="adEmail" type="email" autocomplete="off" placeholder="teacher@example.com"></label><label>رمز عبور اولیه<input id="adPassword" type="password" autocomplete="new-password" minlength="8" placeholder="حداقل ۸ نویسه"></label></div>
  <div class="ad-checks"><strong>دسترسی به پایه:</strong><label><input type="checkbox" name="adGrade" value="2"> پایه دوم</label><label><input type="checkbox" name="adGrade" value="6"> پایه ششم</label></div>
@@ -53,8 +55,10 @@ function renderAdmin(root){
  </div>
  <button type="button" id="adCreate">ثبت و ایجاد حساب آموزگار</button><p id="adCreateMsg" role="status" aria-live="polite"></p></section>
  <section class="ad-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>👩‍🏫 حساب‌های آموزگاران</h3><button type="button" id="adRefresh">به‌روزرسانی فهرست</button></div><div id="adTeachers">در حال آماده‌سازی فهرست...</div></section>
+ </div>
  <button type="button" id="adminLogoutBottom" class="ad-danger">خروج از پنل مدیریت</button>`;
  $("adminLogout").onclick=$("adminLogoutBottom").onclick=async()=>{await db.auth.signOut();root.classList.add("hidden");$("teacherData")?.classList.add("hidden");$("teacherMsg").textContent="از حساب خارج شدید."};
+ $("adminTeacherManagerBtn").onclick=()=>{const panel=$("adminTeacherManager");panel.hidden=!panel.hidden;if(!panel.hidden){loadTeachers();panel.scrollIntoView({behavior:"smooth",block:"start"})}};
  $("adCreate").onclick=createTeacher;
  $("adRefresh").onclick=loadTeachers;
  loadTeachers();
