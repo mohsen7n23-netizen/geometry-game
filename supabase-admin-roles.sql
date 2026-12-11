@@ -2,16 +2,32 @@
 -- پیش از اجرا از پایگاه داده پشتیبان تهیه کنید.
 -- مدیر اصلی را پس از اجرای این فایل با دستور نمونه انتهای فایل ارتقا دهید.
 
+create table if not exists public.school_teacher_access (
+ user_id uuid primary key references auth.users(id) on delete cascade,
+ grades integer[] not null check (cardinality(grades)>0 and grades <@ array[2,6]::integer[]),
+ active boolean not null default true,
+ updated_at timestamptz not null default now()
+);
+alter table public.school_teacher_access enable row level security;
+revoke all on public.school_teacher_access from anon,authenticated;
+grant select on public.school_teacher_access to authenticated;
+drop policy if exists "users read own teacher access" on public.school_teacher_access;
+create policy "users read own teacher access" on public.school_teacher_access
+for select to authenticated
+using (user_id=auth.uid() or (auth.jwt()->'app_metadata'->>'role')='admin');
+
 create or replace function public.school_has_grade(p_grade integer)
-returns boolean language sql stable as $$
+returns boolean language sql stable security definer set search_path=public,pg_temp as $$
  select
    coalesce(auth.jwt()->'app_metadata'->>'role','')='admin'
    or (
      coalesce(auth.jwt()->'app_metadata'->>'role','')='teacher'
-     and coalesce(auth.jwt()->'app_metadata'->>'active','true')<>'false'
-     and coalesce(auth.jwt()->'app_metadata'->'grades','[]'::jsonb) @> jsonb_build_array(p_grade)
+     and exists (
+       select 1 from public.school_teacher_access a
+       where a.user_id=auth.uid() and a.active=true and p_grade=any(a.grades)
+     )
    );
-$;
+$$;
 revoke all on function public.school_has_grade(integer) from public,anon;
 grant execute on function public.school_has_grade(integer) to authenticated;
 
