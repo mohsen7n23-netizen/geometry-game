@@ -235,7 +235,11 @@ window.downloadPlanPdf=async function(){
  try{
   const libs=await window.loadPlanPdfLibrary();
   const title=(sheet.querySelector(".pl-doc-title h2")?.innerText||"طرح-درس").trim().replace(/[\\/:*?"<>|]/g,"-").replace(/\\s+/g,"-").slice(0,65)||"tarh-dars";
-  const canvas=await libs.html2canvas(sheet,{scale:1.6,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:Math.max(sheet.scrollWidth,794),scrollX:0,scrollY:0});
+  // برای جا شدن جدول‌ها، خود برگه هنگام ساخت PDF موقتاً به عرض A4 افقی باز می‌شود.
+  const oldWidth=sheet.style.width,oldMaxWidth=sheet.style.maxWidth;
+  sheet.style.width="277mm";sheet.style.maxWidth="none";
+  const canvas=await libs.html2canvas(sheet,{scale:1.6,useCORS:true,backgroundColor:"#ffffff",logging:false,windowWidth:Math.max(sheet.scrollWidth,1046),scrollX:0,scrollY:0});
+  sheet.style.width=oldWidth;sheet.style.maxWidth=oldMaxWidth;
   if(!canvas||canvas.width<300||canvas.height<300)throw new Error("تصویر صفحه برای ساخت PDF کامل نیست.");
   const pdf=new libs.jsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
   const pageW=277,pageH=190,pxPerMm=canvas.width/pageW,chunkH=Math.floor(pageH*pxPerMm);
