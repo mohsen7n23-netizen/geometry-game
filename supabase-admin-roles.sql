@@ -104,20 +104,21 @@ for update to authenticated using (public.school_has_grade(grade)) with check (p
 create policy "scoped staff deletes parent messages" on public.parent_messages
 for delete to authenticated using (public.school_has_grade(grade));
 
--- نتایج بازی فعلاً ستون grade ندارند؛ دسترسی به آن‌ها تا اصلاح ساختار فقط برای مدیر است.
+-- نتایج بازی پایه دارند؛ داده‌های قدیمی با grade خالی فقط برای مدیر قابل مشاهده می‌مانند.
+alter table public.geometry_results add column if not exists grade integer check (grade in (2,6));
 grant insert on public.geometry_results to anon,authenticated;
 grant select,update,delete on public.geometry_results to authenticated;
 create policy "public submits game results" on public.geometry_results
 for insert to anon,authenticated with check (
- score between 0 and 20 and correct_answers between 0 and 10 and wrong_answers between 0 and 10
+ grade in (2,6) and score between 0 and 20 and correct_answers between 0 and 10 and wrong_answers between 0 and 10
 );
-create policy "admin reads ungraded game results" on public.geometry_results
-for select to authenticated using ((auth.jwt()->'app_metadata'->>'role')='admin');
-create policy "admin updates ungraded game results" on public.geometry_results
-for update to authenticated using ((auth.jwt()->'app_metadata'->>'role')='admin')
-with check ((auth.jwt()->'app_metadata'->>'role')='admin');
-create policy "admin deletes ungraded game results" on public.geometry_results
-for delete to authenticated using ((auth.jwt()->'app_metadata'->>'role')='admin');
+create policy "scoped staff reads game results" on public.geometry_results
+for select to authenticated using (grade is null and (auth.jwt()->'app_metadata'->>'role')='admin' or public.school_has_grade(grade));
+create policy "scoped staff updates game results" on public.geometry_results
+for update to authenticated using (grade is null and (auth.jwt()->'app_metadata'->>'role')='admin' or public.school_has_grade(grade))
+with check (grade is null and (auth.jwt()->'app_metadata'->>'role')='admin' or public.school_has_grade(grade));
+create policy "scoped staff deletes game results" on public.geometry_results
+for delete to authenticated using (grade is null and (auth.jwt()->'app_metadata'->>'role')='admin' or public.school_has_grade(grade));
 
 -- فهرست دانش‌آموزان دیگر از بخش دانش‌آموزی نمایش داده نمی‌شود؛ RPC عمومی قدیمی حذف می‌شود.
 revoke all on function public.student_roster_access(integer,text) from public,anon,authenticated;
