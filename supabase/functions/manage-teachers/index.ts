@@ -105,15 +105,17 @@ const validPermissions = (values: unknown) => Array.isArray(values) && values.le
     const password = String(body.password || "");
     if (!grades || !permissions) return json({ error: "حداقل یک پایه و یک دسترسی معتبر انتخاب کن." }, 400);
     if (!displayName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || (password && password.length < 8)) return json({ error: "نام، ایمیل معتبر و در صورت تغییر، رمز حداقل ۸ نویسه لازم است." }, 400);
+    const { data: currentAccess } = await adminClient.from("school_teacher_access").select("active").eq("user_id", userId).maybeSingle();
+    const stillActive = currentAccess?.active === true && !target.user.banned_until;
     const { error: accessError } = await adminClient.from("school_teacher_access").upsert({
-      user_id: userId, grades, permissions, active: true, updated_at: new Date().toISOString(),
+      user_id: userId, grades, permissions, active: stillActive, updated_at: new Date().toISOString(),
     });
     if (accessError) return json({ error: accessError.message }, 400);
     const { error } = await adminClient.auth.admin.updateUserById(userId, {
-      app_metadata: { ...target.user.app_metadata, role: "teacher", grades, permissions, active: true, display_name: displayName },
+      app_metadata: { ...target.user.app_metadata, role: "teacher", grades, permissions, active: stillActive, display_name: displayName },
       user_metadata: { ...target.user.user_metadata, display_name: displayName },
       email, email_confirm: true, ...(password ? { password } : {}),
-      ban_duration: "none",
+      ban_duration: stillActive ? "none" : "876000h",
     });
     if (error) return json({ error: error.message }, 400);
     return json({ ok: true });
