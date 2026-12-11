@@ -48,5 +48,5 @@ function renderStudentList(list,g){
 function setup(){style();if(document.querySelector("#teacherData .teacher-nav"))setupPanel()}
 let ob=new MutationObserver(setup);ob.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});setInterval(setup,1000);
 let old=window.openSection;if(typeof old==="function")window.openSection=function(which){if(which==="studentRoster"){studentView();return}return old.apply(this,arguments)};
-window.showStudentRoster=studentView;window.closeStudentRoster=closeStudentRoster;
+window.showStudentRoster=studentView;window.closeStudentRoster=closeStudentRoster;window.openTeacherRoster=openTeacherRoster;
 })();
