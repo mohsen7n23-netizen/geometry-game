@@ -94,7 +94,7 @@ async function applyRole(user){
  }
  admin.classList.add("hidden");teacher.classList.add("hidden");
  if(role==="teacher"&&user.app_metadata?.active!==false){
-  teacher.classList.remove("hidden");if(msg)msg.textContent="ورود موفق؛ پنل آموزگار فعال است.";
+  teacher.classList.remove("hidden");if(msg)msg.textContent=grades.length?"ورود موفق؛ پنل آموزگار فعال است.":"برای این حساب هنوز پایه‌ای تعریف نشده است؛ از مدیر بخواه دسترسی پایه را ثبت کند.";
   window.setupExamAdmin?.();window.setupPlanAdmin?.();window.setupTeacherDashboard?.();window.loadExamAdmin?.();window.setupTeacherQuickLinks?.();
   const grades=(user.app_metadata?.grades||[]).map(Number).filter(g=>g===2||g===6);
   window.schoolTeacherGrades=grades;
@@ -102,7 +102,7 @@ async function applyRole(user){
   const teacherRoot=$("teacherData");
   if(teacherRoot&&!teacherRoot.dataset.gradeWatch){
    teacherRoot.dataset.gradeWatch="1";
-   const gradeObserver=new MutationObserver(()=>restrictGradeControls(grades));
+   const gradeObserver=new MutationObserver(()=>restrictGradeControls(window.schoolTeacherGrades||[]));
    gradeObserver.observe(teacherRoot,{childList:true,subtree:true});
   }
   setTimeout(()=>restrictGradeControls(grades),350);
