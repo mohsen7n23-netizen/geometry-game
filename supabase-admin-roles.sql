@@ -9,7 +9,7 @@ returns boolean language sql stable as $$
    or (
      coalesce(auth.jwt()->'app_metadata'->>'role','')='teacher'
      and coalesce(auth.jwt()->'app_metadata'->>'active','true')<>'false'
-     and coalesce(auth.jwt()->'app_metadata'->'grades','[]'::jsonb) ? p_grade::text
+     and coalesce(auth.jwt()->'app_metadata'->'grades','[]'::jsonb) @> jsonb_build_array(p_grade)
    );
 $;
 revoke all on function public.school_has_grade(integer) from public,anon;
