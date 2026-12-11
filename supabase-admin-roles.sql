@@ -11,7 +11,9 @@ returns boolean language sql stable as $$
      and coalesce(auth.jwt()->'app_metadata'->>'active','true')<>'false'
      and coalesce(auth.jwt()->'app_metadata'->'grades','[]'::jsonb) ? p_grade::text
    );
-$$;
+$;
+revoke all on function public.school_has_grade(integer) from public,anon;
+grant execute on function public.school_has_grade(integer) to authenticated;
 
 -- برای جلوگیری از باقی‌ماندن policyهای قدیمی و دسترسی‌های گسترده،
 -- policyهای جداول زیر بازسازی می‌شوند.
@@ -28,6 +30,19 @@ begin
  end loop;
 end $$;
 
+-- فعال‌سازی RLS برای همه جداول تحت مدیریت این migration
+alter table public.school_posts enable row level security;
+alter table public.school_lesson_plans enable row level security;
+alter table public.school_students enable row level security;
+alter table public.school_student_assessments enable row level security;
+alter table public.school_roster_passwords enable row level security;
+alter table public.school_student_report_passwords enable row level security;
+alter table public.school_exams enable row level security;
+alter table public.school_exam_keys enable row level security;
+alter table public.school_exam_submissions enable row level security;
+alter table public.parent_messages enable row level security;
+alter table public.geometry_results enable row level security;
+
 -- محتوای آموزشی برای دانش‌آموزان قابل خواندن می‌ماند؛ تغییر آن فقط برای پایه مجاز است.
 create policy "public reads school posts" on public.school_posts
 for select to anon,authenticated using (true);
@@ -39,8 +54,10 @@ create policy "scoped staff deletes school posts" on public.school_posts
 for delete to authenticated using (public.school_has_grade(grade));
 
 -- طرح درس‌ها: خواندن عمومی محتوای منتشرشده، مدیریت محدود به پایه مجاز
-create policy "public reads lesson plans" on public.school_lesson_plans
-for select to anon,authenticated using (true);
+revoke all on public.school_lesson_plans from anon;
+grant select,insert,update,delete on public.school_lesson_plans to authenticated;
+create policy "scoped staff reads lesson plans" on public.school_lesson_plans
+for select to authenticated using (public.school_has_grade(grade));
 create policy "scoped staff manages lesson plans" on public.school_lesson_plans
 for all to authenticated using (public.school_has_grade(grade)) with check (public.school_has_grade(grade));
 
@@ -76,6 +93,8 @@ create policy "scoped staff deletes exam submissions" on public.school_exam_subm
 for delete to authenticated using (exists(select 1 from public.school_exams e where e.id=exam_id and public.school_has_grade(e.grade)));
 
 -- پیام والدین دارای grade است؛ ارسال عمومی مجاز، مشاهده و حذف فقط برای پایه مجاز
+grant insert on public.parent_messages to anon,authenticated;
+grant select,update,delete on public.parent_messages to authenticated;
 create policy "public sends parent messages" on public.parent_messages
 for insert to anon,authenticated with check (grade in (2,6));
 create policy "scoped staff reads parent messages" on public.parent_messages
@@ -86,6 +105,8 @@ create policy "scoped staff deletes parent messages" on public.parent_messages
 for delete to authenticated using (public.school_has_grade(grade));
 
 -- نتایج بازی فعلاً ستون grade ندارند؛ دسترسی به آن‌ها تا اصلاح ساختار فقط برای مدیر است.
+grant insert on public.geometry_results to anon,authenticated;
+grant select,update,delete on public.geometry_results to authenticated;
 create policy "public submits game results" on public.geometry_results
 for insert to anon,authenticated with check (
  score between 0 and 20 and correct_answers between 0 and 10 and wrong_answers between 0 and 10
