@@ -65,7 +65,7 @@ jobs:
       - name: Upload release APK
         uses: actions/upload-artifact@v4
         with:
-          name: Enghelab-Piridan-School-APK-v1.2.0
+          name: Enghelab-Piridan-School-APK-v1.3.0
           path: android-app/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 30
