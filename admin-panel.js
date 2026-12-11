@@ -86,7 +86,7 @@ function restrictGradeControls(grades){
  const ids=["postGrade","paGrade","rsGrade","rsFilter","exGrade","srGradeFilter","raGrade","managePostGrade"];
  ids.forEach(id=>{
   const select=$(id);if(!select)return;
-  const current=String(select.value);
+  if(!select.dataset.schoolGradeOptions)select.dataset.schoolGradeOptions=select.innerHTML;select.innerHTML=select.dataset.schoolGradeOptions;const current=String(select.value);
   [...select.options].forEach(option=>{
    if(["2","6"].includes(option.value)&&!allowed.has(Number(option.value)))option.remove();
   });
