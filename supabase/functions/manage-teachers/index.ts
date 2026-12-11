@@ -112,7 +112,7 @@ const validPermissions = (values: unknown) => Array.isArray(values) && values.le
     const { error } = await adminClient.auth.admin.updateUserById(userId, {
       app_metadata: { ...target.user.app_metadata, role: "teacher", grades, permissions, active: true, display_name: displayName },
       user_metadata: { ...target.user.user_metadata, display_name: displayName },
-      email, ...(password ? { password } : {}),
+      email, email_confirm: true, ...(password ? { password } : {}),
       ban_duration: "none",
     });
     if (error) return json({ error: error.message }, 400);
