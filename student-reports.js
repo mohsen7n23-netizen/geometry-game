@@ -98,14 +98,20 @@ async function exportReportFile(index,format,button){
   await loadReportLibrary("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
   const canvas=await html2canvas(page,{scale:2,backgroundColor:"#ffffff",useCORS:true,scrollX:0,scrollY:0});
   let blob,name,mime;
-  if(format==="png"){blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));name="کارنامه-"+index+".png";mime="image/png"}
-  else{await loadReportLibrary("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});const image=canvas.toDataURL("image/jpeg",0.94),w=190,h=canvas.height*w/canvas.width;pdf.addImage(image,"JPEG",10,5,w,Math.min(h,287),"","FAST");blob=pdf.output("blob");name="کارنامه-"+index+".pdf";mime="application/pdf"}
+  if(format==="png"){blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("ساخت تصویر ناموفق بود.")),"image/png"));name="کارنامه-"+index+".png";mime="image/png"}
+  else{await loadReportLibrary("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");const {jsPDF}=window.jspdf;const pdf=new jsPDF({orientation:"portrait",unit:"mm",format:"a4",compress:true});const image=canvas.toDataURL("image/jpeg",0.94),maxW=190,maxH=287,scale=Math.min(maxW/canvas.width,maxH/canvas.height),w=canvas.width*scale,h=canvas.height*scale;pdf.addImage(image,"JPEG",(210-w)/2,(297-h)/2,w,h,"","FAST");blob=pdf.output("blob");name="کارنامه-"+index+".pdf";mime="application/pdf"}
   if(!blob)throw new Error("ساخت فایل انجام نشد.");
-  if(window.AndroidReportBridge&&typeof window.AndroidReportBridge.saveBase64File==="function"){const ok=window.AndroidReportBridge.saveBase64File(await blobBase64(blob),name,mime);if(!ok)throw new Error("ذخیره در پوشه دانلودهای گوشی انجام نشد.");button.textContent="در پوشه دانلودها ذخیره شد";return}
-  if(/Android/i.test(navigator.userAgent)&&/; wv\)/i.test(navigator.userAgent)){throw new Error("نسخه فعلی برنامه قابلیت ذخیره مستقیم فایل را ندارد. برنامه را به نسخه ۱.۳.۰ به‌روزرسانی کنید؛ در نسخه جدید فایل در پوشه Downloads/SchoolReports ذخیره می‌شود.")}
-  const file=new File([blob],name,{type:mime});if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:"کارنامه دانش‌آموز"});button.textContent="فایل ارسال شد";return}
-  const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;link.style.display="none";document.body.appendChild(link);link.click();link.remove();button.textContent="درخواست دانلود مرورگر ارسال شد";setTimeout(()=>URL.revokeObjectURL(url),60000);
- }catch(e){console.error(e);alert("ذخیره فایل انجام نشد: "+(e.message||"خطای ناشناخته"))}finally{button.disabled=false;if(button.textContent==="در حال آماده‌سازی فایل...")button.textContent=old}
+  if(window.AndroidReportBridge&&typeof window.AndroidReportBridge.saveBase64File==="function"){
+   const accepted=window.AndroidReportBridge.saveBase64File(await blobBase64(blob),name,mime);if(!accepted)throw new Error("ارسال فایل به انتخاب‌گر ذخیره گوشی ناموفق بود.");
+   button.textContent="در انتظار انتخاب محل ذخیره...";
+   await new Promise((resolve,reject)=>{const timer=setTimeout(()=>{delete window.onAndroidReportSaveResult;reject(new Error("پاسخی از انتخاب‌گر ذخیره دریافت نشد."))},120000);window.onAndroidReportSaveResult=(ok,message)=>{clearTimeout(timer);delete window.onAndroidReportSaveResult;if(ok)resolve(message);else reject(new Error(message||"ذخیره لغو یا ناموفق شد."))}});
+   button.textContent="در محل انتخاب‌شده ذخیره شد";return;
+  }
+  if(window.showSaveFilePicker){const handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:format==="pdf"?"PDF":"تصویر PNG",accept:{[mime]:[format==="pdf"?".pdf":".png"]}}]});const writable=await handle.createWritable();await writable.write(blob);await writable.close();button.textContent="در محل انتخاب‌شده ذخیره شد";return}
+  const file=new File([blob],name,{type:mime});if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){await navigator.share({files:[file],title:"ذخیره کارنامه"});button.textContent="فایل برای ذخیره/ارسال انتخاب شد";return}
+  const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;link.style.display="none";document.body.appendChild(link);link.click();link.remove();button.textContent="درخواست دانلود به مرورگر ارسال شد؛ پوشه دانلودها را بررسی کنید";setTimeout(()=>URL.revokeObjectURL(url),120000);
+ }catch(e){console.error(e);alert("ذخیره کارنامه انجام نشد: "+(e.message||"خطای ناشناخته"))}
+ finally{button.disabled=false;if(button.textContent==="در حال آماده‌سازی فایل...")button.textContent=old}
 }
 function setup(){css();teacherSetup();const grid=$("portalMenu")?.querySelector(".portalGrid");if(grid&&!grid.querySelector('[data-student-report],button[onclick*="studentReport"]')){const b=document.createElement("button");b.type="button";b.dataset.studentReport="1";b.innerHTML="<span class='menu-icon'>📋</span>کارنامه دانش‌آموز";b.onclick=studentEntry;grid.appendChild(b)}}
 const mo=new MutationObserver(setup);mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});setInterval(setup,1200);
