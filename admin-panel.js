@@ -26,7 +26,7 @@ function adminStyles(){
  `;document.head.appendChild(s);
 }
 async function invoke(action,payload={}){
- if(!window.db)throw new Error("اتصال پایگاه داده برقرار نیست.");
+ if(typeof db==="undefined"||!db)throw new Error("اتصال پایگاه داده برقرار نیست.");
  const {data,error}=await db.functions.invoke("manage-teachers",{body:{action,...payload}});
  if(error)throw error;
  if(data?.error)throw new Error(data.error);
@@ -91,14 +91,14 @@ async function applyRole(user){
 window.schoolApplyRole=applyRole;
 window.teacherLogin=async function(){
  const msg=$("teacherMsg"),email=$("teacherEmail")?.value.trim(),password=$("teacherPassword")?.value;
- if(!window.db){if(msg)msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
+ if(typeof db==="undefined"||!db){if(msg)msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
  if(!email||!password){if(msg)msg.textContent="ایمیل و رمز عبور را وارد کن.";return}
  const button=document.querySelector("#teacher button[onclick=\"teacherLogin()\"]");if(button){button.disabled=true;button.textContent="در حال ورود..."}
  try{const {data,error}=await db.auth.signInWithPassword({email,password});if(error)throw error;await applyRole(data.user)}
  catch(e){if(msg)msg.textContent="ورود ناموفق بود: "+(e.message||"اطلاعات ورود را بررسی کن.");$("adminData")?.classList.add("hidden");$("teacherData")?.classList.add("hidden")}
  finally{if(button){button.disabled=false;button.textContent="ورود"}}
 };
-if(window.db?.auth){
+if(typeof db!=="undefined"&&db?.auth){
  db.auth.onAuthStateChange((event,session)=>{setTimeout(()=>{if(session?.user)applyRole(session.user);else{$("adminData")?.classList.add("hidden");$("teacherData")?.classList.add("hidden")}},0)});
 }
 })();
