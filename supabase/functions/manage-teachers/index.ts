@@ -5,7 +5,6 @@ const cors = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
-
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
@@ -20,8 +19,7 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !serviceKey) return json({ error: "Server configuration is incomplete" }, 500);
 
-  const authHeader = req.headers.get("Authorization") || "";
-  const token = authHeader.replace(/^Bearer\s+/i, "");
+  const token = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return json({ error: "ورود مدیر الزامی است." }, 401);
 
   const adminClient = createClient(url, serviceKey, {
@@ -29,7 +27,8 @@ Deno.serve(async (req) => {
   });
   const { data: authData, error: authError } = await adminClient.auth.getUser(token);
   if (authError || !authData.user) return json({ error: "نشست معتبر نیست." }, 401);
-  if (authData.user.app_metadata?.role !== "admin") return json({ error: "فقط مدیر اصلی اجازه انجام این کار را دارد." }, 403);
+  if (authData.user.app_metadata?.role !== "admin")
+    return json({ error: "فقط مدیر اصلی اجازه انجام این کار را دارد." }, 403);
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
@@ -55,24 +54,41 @@ Deno.serve(async (req) => {
       app_metadata: { role: "teacher", grades, active: true },
     });
     if (error) return json({ error: error.message }, 400);
+
+    const { error: accessError } = await adminClient.from("school_teacher_access").upsert({
+      user_id: data.user.id, grades, active: true, updated_at: new Date().toISOString(),
+    });
+    if (accessError) {
+      await adminClient.auth.admin.deleteUser(data.user.id);
+      return json({ error: "ثبت دسترسی پایه انجام نشد: " + accessError.message }, 500);
+    }
     return json({ ok: true, user: { id: data.user.id, email: data.user.email, display_name: displayName, grades, active: true } });
   }
 
-  const userId = String(body.user_id || "");
   if (action === "list") {
-    const { data, error } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 200 });
-    if (error) return json({ error: error.message }, 400);
-    const users = data.users
+    const [{ data: usersData, error: usersError }, { data: accessRows, error: accessError }] = await Promise.all([
+      adminClient.auth.admin.listUsers({ page: 1, perPage: 200 }),
+      adminClient.from("school_teacher_access").select("user_id,grades,active"),
+    ]);
+    if (usersError) return json({ error: usersError.message }, 400);
+    if (accessError) return json({ error: accessError.message }, 400);
+    const accessMap = new Map((accessRows || []).map((row: any) => [row.user_id, row]));
+    const users = usersData.users
       .filter((u) => u.app_metadata?.role === "teacher")
-      .map((u) => ({
-        id: u.id,
-        email: u.email,
-        display_name: u.user_metadata?.display_name || "",
-        grades: validGrades(u.app_metadata?.grades) || [],
-        active: u.app_metadata?.active !== false && !u.banned_until,
-      }));
+      .map((u) => {
+        const access: any = accessMap.get(u.id);
+        return {
+          id: u.id,
+          email: u.email,
+          display_name: u.user_metadata?.display_name || "",
+          grades: access?.grades || [],
+          active: access?.active === true && !u.banned_until,
+        };
+      });
     return json({ users });
   }
+
+  const userId = String(body.user_id || "");
   if (!userId) return json({ error: "شناسه آموزگار نامعتبر است." }, 400);
   const { data: target, error: targetError } = await adminClient.auth.admin.getUserById(userId);
   if (targetError || !target.user || target.user.app_metadata?.role !== "teacher")
@@ -81,6 +97,10 @@ Deno.serve(async (req) => {
   if (action === "update") {
     const grades = validGrades(body.grades);
     if (!grades) return json({ error: "حداقل یک پایه معتبر انتخاب کن." }, 400);
+    const { error: accessError } = await adminClient.from("school_teacher_access").upsert({
+      user_id: userId, grades, active: true, updated_at: new Date().toISOString(),
+    });
+    if (accessError) return json({ error: accessError.message }, 400);
     const { error } = await adminClient.auth.admin.updateUserById(userId, {
       app_metadata: { ...target.user.app_metadata, role: "teacher", grades, active: true },
       ban_duration: "none",
@@ -88,14 +108,28 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 400);
     return json({ ok: true });
   }
+
   if (action === "deactivate" || action === "activate") {
     const active = action === "activate";
-    const { error } = await adminClient.auth.admin.updateUserById(userId, {
-      app_metadata: { ...target.user.app_metadata, role: "teacher", active },
-      ban_duration: active ? "none" : "876000h",
-    });
-    if (error) return json({ error: error.message }, 400);
+    if (active) {
+      const { error } = await adminClient.auth.admin.updateUserById(userId, {
+        app_metadata: { ...target.user.app_metadata, role: "teacher", active: true },
+        ban_duration: "none",
+      });
+      if (error) return json({ error: error.message }, 400);
+    }
+    const { error: accessError } = await adminClient.from("school_teacher_access")
+      .update({ active, updated_at: new Date().toISOString() }).eq("user_id", userId);
+    if (accessError) return json({ error: accessError.message }, 400);
+    if (!active) {
+      const { error } = await adminClient.auth.admin.updateUserById(userId, {
+        app_metadata: { ...target.user.app_metadata, role: "teacher", active: false },
+        ban_duration: "876000h",
+      });
+      if (error) return json({ error: error.message }, 400);
+    }
     return json({ ok: true });
   }
+
   return json({ error: "عملیات پشتیبانی نمی‌شود." }, 400);
 });
