@@ -190,6 +190,7 @@ function openSection(which){
   addPortalMenuBack(box);scrollToPortalSection();return;
  }
  if(which==="education"){
+  $("portalMenu").classList.add("hidden");
   if(g===2 && window.renderGrade2Learning){window.renderGrade2Learning(box);addPortalMenuBack(box);scrollToPortalSection();return;}
   box.innerHTML='<h2>📚 آموزش‌های پایه '+gn+'</h2><p class="tipbox">آموزش کتاب‌ها و درس‌هایی که آموزگار برای این پایه ثبت کرده است، در این بخش قرار می‌گیرد.</p><div id="postList">در حال دریافت آموزش‌ها...</div>';
   addPortalMenuBack(box);loadPosts("lesson",box);scrollToPortalSection();return;
