@@ -124,7 +124,7 @@ begin
   return jsonb_build_object('ok',false,'message','اطلاعات واردشده صحیح نیست یا رمز کارنامه هنوز تعیین نشده است.');
  end if;
  select jsonb_build_object(
-  'id',s.id,'grade',s.grade,'first_name',s.first_name,'last_name',s.last_name,
+  'id',s.id,'grade',s.grade,'first_name',s.first_name,'last_name',s.last_name,'father_name',s.father_name,
   'assessments',coalesce((
    select jsonb_agg(jsonb_build_object(
     'subject',a.subject,'term',a.term,'descriptive_grade',a.descriptive_grade,
