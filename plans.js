@@ -117,7 +117,7 @@ window.openStudentPlanType=async type=>{
  if(!["daily","monthly","yearly"].includes(type))return;
  studentPlanView="subjects";
  const box=$("portalContent");
- box.innerHTML='<button class="backBtn" onclick="returnToStudentSections()">⬅ بازگشت</button><button class="backBtn" onclick="studentPlans(document.getElementById(\'portalContent\'))">⬅ بازگشت</button><h2>'+typeName(type)+'</h2><div id="studentPlanCards"></div>';
+ box.innerHTML='<button type="button" class="backBtn" onclick="studentPlans(document.getElementById(\'portalContent\'))">⬅ بازگشت به دسته‌بندی طرح درس‌ها</button><h2>'+typeName(type)+'</h2><div id="studentPlanCards"></div>';
  const target=$("studentPlanCards");
  const rows=studentPlanCache[type]||[];
  if(!rows.length){target.textContent="هنوز طرح درسی در این دسته منتشر نشده است.";scrollToPortalSection();return}
