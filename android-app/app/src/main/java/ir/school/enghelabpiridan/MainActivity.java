@@ -28,7 +28,7 @@ import android.widget.Toast;
 import java.io.OutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.util.Base64;
+import android.util.Base64;
 
 public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQUEST = 2048;
@@ -171,17 +171,32 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean saveBase64File(String encoded, String fileName, String mimeType) {
             try {
-                byte[] data = Base64.getDecoder().decode(encoded);
+                byte[] data = Base64.decode(encoded, Base64.DEFAULT);
+                String safeName = fileName == null ? "school-report" : fileName.replaceAll("[^\\p{L}\\p{N}._-]", "_");
+                if (safeName.isEmpty()) safeName = "school-report";
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     ContentValues values = new ContentValues();
-                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
+                    values.put(MediaStore.MediaColumns.DISPLAY_NAME, safeName);
+                    values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType == null ? "application/octet-stream" : mimeType);
                     values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SchoolReports");
                     values.put(MediaStore.MediaColumns.IS_PENDING, 1);
                     Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri == null) return false;
-                    try (OutputStream out = getContentResolver().openOutputStream(uri)) { if (out == null) throw new IllegalStateException("Output stream unavailable"); out.write(data); }
-                    values.clear(); values.put(MediaStore.MediaColumns.IS_PENDING, 0); getContentResolver().update(uri, values, null, null);
+                    if (uri == null) throw new IllegalStateException("MediaStore insert failed");
+                    try {
+                        try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
+                            if (out == null) throw new IllegalStateException("Output stream unavailable");
+                            out.write(data);
+                            out.flush();
+                        }
+                        ContentValues complete = new ContentValues();
+                        complete.put(MediaStore.MediaColumns.IS_PENDING, 0);
+                        if (getContentResolver().update(uri, complete, null, null) <= 0) {
+                            throw new IllegalStateException("Could not finalize saved file");
+                        }
+                    } catch (Exception writeError) {
+                        getContentResolver().delete(uri, null, null);
+                        throw writeError;
+                    }
                 } else {
                     File dir = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "SchoolReports");
                     if (!dir.exists() && !dir.mkdirs()) return false;
