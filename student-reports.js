@@ -133,7 +133,7 @@ async function exportReportFile(index,format,button){
  }catch(e){console.error(e);alert("ذخیره کارنامه انجام نشد: "+(e.message||"خطای ناشناخته"))}
  finally{if(exportHost)exportHost.remove();button.disabled=false;if(button.textContent==="در حال آماده‌سازی فایل..."||button.textContent==="در انتظار انتخاب محل ذخیره...")button.textContent=old}
 }
-function setup(){css();teacherSetup();const grid=$("portalMenu")?.querySelector(".portalGrid");if(grid&&!grid.querySelector('[data-student-report],button[onclick*="studentReport"]')){const b=document.createElement("button");b.type="button";b.dataset.studentReport="1";b.innerHTML="<span class='menu-icon'>📋</span>کارنامه دانش‌آموز";b.onclick=studentEntry;grid.appendChild(b)}}
+function setup(){css();teacherSetup();const grid=$("portalMenu")?.querySelector(".portalGrid");if(grid&&!grid.querySelector('[data-student-report],button[onclick*="studentReport"]')){const b=document.createElement("button");b.type="button";b.dataset.studentReport="1";b.innerHTML="<span class='menu-icon'>📋</span>کارنامه دانش‌آموز";b.onclick=studentEntry;const examsButton=grid.querySelector("#examsMenu");if(examsButton)examsButton.insertAdjacentElement("afterend",b);else{const education=grid.querySelector('button[onclick*="education"]');if(education)education.insertAdjacentElement("afterend",b);else grid.appendChild(b)}}}
 const mo=new MutationObserver(setup);mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});setInterval(setup,1200);
 const previous=window.openSection;if(typeof previous==="function")window.openSection=function(which){if(which==="studentReport"){studentEntry();return}return previous.apply(this,arguments)};
 window.openStudentReport=studentEntry;
