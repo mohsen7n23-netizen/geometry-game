@@ -156,3 +156,26 @@ begin
 end; $$;
 revoke all on function public.student_report_access(integer,text,text,text,text) from public;
 grant execute on function public.student_report_access(integer,text,text,text,text) to anon,authenticated;
+
+-- تنظیم رمز کارنامه فقط برای آموزگار دارای مجوز گزارش و دسترسی همان پایه
+create or replace function public.set_student_report_password(p_student_id bigint,p_password text)
+returns boolean language plpgsql security definer set search_path=public,extensions as $$
+declare v_grade integer;
+begin
+ if auth.uid() is null or coalesce(auth.jwt()->'app_metadata'->>'role','')<>'teacher' then
+  raise exception 'اجازه انجام این کار را ندارید.';
+ end if;
+ if p_password is null or length(trim(p_password))<6 then
+  raise exception 'رمز کارنامه باید حداقل ۶ نویسه داشته باشد.';
+ end if;
+ select grade into v_grade from public.school_students where id=p_student_id;
+ if v_grade is null or not public.school_has_grade(v_grade) or not public.school_has_permission('reports') then
+  raise exception 'برای این پایه اجازه صدور کارنامه نداری.';
+ end if;
+ insert into public.school_student_report_passwords(student_id,password_hash,updated_at)
+ values(p_student_id,extensions.crypt(p_password,extensions.gen_salt('bf')),now())
+ on conflict(student_id) do update set password_hash=excluded.password_hash,updated_at=now();
+ return true;
+end; $$;
+revoke all on function public.set_student_report_password(bigint,text) from public,anon;
+grant execute on function public.set_student_report_password(bigint,text) to authenticated;
