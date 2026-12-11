@@ -33,11 +33,25 @@ async function saveAssessment(){let subject=$("raSubject").value.trim();if(!subj
 function editAssessment(id,a){let x=a.find(y=>y.id===id);$("raSubject").value=x.subject;$("raTerm").value=x.term;$("raGrade").value=x.descriptive_grade;$("raNote").value=x.teacher_note;$("raDate").value=x.assessment_date;$("raSave").textContent="ذخیره ویرایش";$("raSave").onclick=async()=>{let q=await D().from("school_student_assessments").update({subject:$("raSubject").value.trim(),term:$("raTerm").value.trim(),descriptive_grade:$("raGrade").value,teacher_note:$("raNote").value.trim(),assessment_date:$("raDate").value}).eq("id",id);if(q.error){$("raMsg").textContent=q.error.message;return}assessmentForm(assessId)}}
 async function deleteAssessment(id){if(!confirm("این ارزشیابی حذف شود؟"))return;let q=await D().from("school_student_assessments").delete().eq("id",id);if(q.error){$("raMsg").textContent=q.error.message;return}assessmentForm(assessId)}
 function closeStudentRoster(){let box=$("portalContent"),menu=$("portalMenu");if(box){box.classList.add("hidden");box.innerHTML=""}if(menu){menu.classList.remove("hidden");requestAnimationFrame(()=>menu.scrollIntoView({behavior:"smooth",block:"start"}))}}
-function studentView(){
+async function studentView(){
  const box=$("portalContent");box.classList.remove("hidden");
- box.innerHTML="<button class='backBtn' onclick='closeStudentRoster()'>بازگشت</button><div class='roster-lock'><div style='font-size:42px'>🔒</div><h3>فهرست دانش‌آموزان</h3><p>این بخش فقط پس از ورود به حساب آموزگار در دسترس است.</p><button type='button' onclick='showTeacher()'>ورود آموزگار</button></div>";
+ $("portalMenu")?.classList.add("hidden");
+ box.innerHTML="<button class='backBtn' type='button' onclick='closeStudentRoster()'>⬅ بازگشت</button><h2>👩‍🎓 فهرست دانش‌آموزان پایه "+(Number(selectedGrade)===6?"ششم":"دوم")+"</h2><p id='studentRosterStatus'>در حال دریافت فهرست...</p><div id='studentRosterNames'></div>";
  window.scrollSchoolSection?.(box);
+ const g=Number(selectedGrade)===6?6:2;
+ if(!D()){ $("studentRosterStatus").textContent="اتصال پایگاه داده برقرار نیست.";return; }
+ const q=await D().from("school_students").select("first_name,last_name").eq("grade",g).order("last_name").order("first_name");
+ if(q.error){$("studentRosterStatus").textContent="نمایش فهرست در حال حاضر ممکن نیست. دسترسی خواندن فهرست برای دانش‌آموزان در پایگاه داده فعال نیست.";return;}
+ const list=q.data||[];
+ $("studentRosterStatus").textContent=list.length?"فهرست دانش‌آموزان ثبت‌شده":"هنوز دانش‌آموزی برای این پایه ثبت نشده است.";
+ $("studentRosterNames").innerHTML=list.map((x,i)=>"<article class='roster-box'><b>"+(i+1)+". "+esc(x.first_name+" "+x.last_name)+"</b></article>").join("");
 }
+function addStudentRosterButton(){
+ const grid=document.querySelector("#portalMenu .portalGrid");if(!grid||grid.querySelector("[data-student-roster]"))return;
+ const b=document.createElement("button");b.type="button";b.dataset.studentRoster="1";b.innerHTML="<span class='menu-icon'>👩‍🎓</span>فهرست دانش‌آموزان";b.onclick=()=>window.openSection("studentRoster");
+ const plans=grid.querySelector("[data-school-plans]");if(plans)plans.insertAdjacentElement("afterend",b);else grid.appendChild(b);
+}
+
 function renderStudentList(list,g){
  const box=$("portalContent");
  const cards=list.map((x,i)=>{
@@ -52,4 +66,6 @@ function setup(){style();if(document.querySelector("#teacherData .teacher-nav"))
 let ob=new MutationObserver(setup);ob.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});setInterval(setup,1000);
 let old=window.openSection;if(typeof old==="function")window.openSection=function(which){if(which==="studentRoster"){studentView();return}return old.apply(this,arguments)};
 window.showStudentRoster=studentView;window.closeStudentRoster=closeStudentRoster;
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",addStudentRosterButton);else addStudentRosterButton();
+new MutationObserver(addStudentRosterButton).observe(document.getElementById("portalMenu")||document.body,{childList:true,subtree:true});
 })();
