@@ -96,7 +96,12 @@ async function applyRole(user){
  if(role==="teacher"&&user.app_metadata?.active!==false){
   teacher.classList.remove("hidden");if(msg)msg.textContent=grades.length?"ورود موفق؛ پنل آموزگار فعال است.":"برای این حساب هنوز پایه‌ای تعریف نشده است؛ از مدیر بخواه دسترسی پایه را ثبت کند.";
   window.setupExamAdmin?.();window.setupPlanAdmin?.();window.setupTeacherDashboard?.();window.loadExamAdmin?.();window.setupTeacherQuickLinks?.();
-  const grades=(user.app_metadata?.grades||[]).map(Number).filter(g=>g===2||g===6);
+  const {data:teacherAccess,error:accessError}=await db.from("school_teacher_access").select("grades,active").eq("user_id",user.id).maybeSingle();
+  if(accessError||!teacherAccess||teacherAccess.active!==true){
+   if(msg)msg.textContent="برای این حساب دسترسی فعالی ثبت نشده است؛ از مدیر بخواه پایه مجاز را تعیین کند.";
+   return;
+  }
+  const grades=(teacherAccess.grades||[]).map(Number).filter(g=>g===2||g===6);
   window.schoolTeacherGrades=grades;
   restrictGradeControls(grades);
   const teacherRoot=$("teacherData");
