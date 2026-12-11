@@ -33,6 +33,7 @@ Deno.serve(async (req) => {
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "درخواست نامعتبر است." }, 400); }
   const action = String(body?.action || "");
+const validPermissions = (values: unknown) => Array.isArray(values) && values.length > 0 && values.every((v) => ["reports","exams","roster","plans","content","parentMessages","results"].includes(String(v))) ? [...new Set(values.map(String))] : null;
   const validGrades = (values: unknown) =>
     Array.isArray(values) && values.length > 0 && values.every((v) => [2, 6].includes(Number(v)))
       ? [...new Set(values.map(Number))]
@@ -43,7 +44,8 @@ Deno.serve(async (req) => {
     const password = String(body.password || "");
     const displayName = String(body.display_name || "").trim().slice(0, 100);
     const grades = validGrades(body.grades);
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || !displayName || !grades)
+    const permissions = validPermissions(body.permissions);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length < 8 || !displayName || !grades || !permissions)
       return json({ error: "نام، ایمیل معتبر، رمز حداقل ۸ نویسه و حداقل یک پایه لازم است." }, 400);
 
     const { data, error } = await adminClient.auth.admin.createUser({
@@ -56,7 +58,7 @@ Deno.serve(async (req) => {
     if (error) return json({ error: error.message }, 400);
 
     const { error: accessError } = await adminClient.from("school_teacher_access").upsert({
-      user_id: data.user.id, grades, active: true, updated_at: new Date().toISOString(),
+      user_id: data.user.id, grades, permissions, active: true, updated_at: new Date().toISOString(),
     });
     if (accessError) {
       await adminClient.auth.admin.deleteUser(data.user.id);
@@ -68,7 +70,7 @@ Deno.serve(async (req) => {
   if (action === "list") {
     const [{ data: usersData, error: usersError }, { data: accessRows, error: accessError }] = await Promise.all([
       adminClient.auth.admin.listUsers({ page: 1, perPage: 200 }),
-      adminClient.from("school_teacher_access").select("user_id,grades,active"),
+      adminClient.from("school_teacher_access").select("user_id,grades,permissions,active"),
     ]);
     if (usersError) return json({ error: usersError.message }, 400);
     if (accessError) return json({ error: accessError.message }, 400);
@@ -82,6 +84,7 @@ Deno.serve(async (req) => {
           email: u.email,
           display_name: u.user_metadata?.display_name || "",
           grades: access?.grades || [],
+          permissions: access?.permissions || ["reports","exams","roster","plans","content","parentMessages","results"],
           active: access?.active === true && !u.banned_until,
         };
       });
@@ -96,15 +99,28 @@ Deno.serve(async (req) => {
 
   if (action === "update") {
     const grades = validGrades(body.grades);
-    if (!grades) return json({ error: "حداقل یک پایه معتبر انتخاب کن." }, 400);
+    const permissions = validPermissions(body.permissions);
+    const displayName = body.display_name === undefined ? String(target.user.user_metadata?.display_name || "") : String(body.display_name || "").trim().slice(0,100);
+    const email = body.email === undefined ? String(target.user.email || "") : String(body.email || "").trim().toLowerCase();
+    const password = String(body.password || "");
+    if (!grades || !permissions) return json({ error: "حداقل یک پایه و یک دسترسی معتبر انتخاب کن." }, 400);
+    if (!displayName || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || (password && password.length < 8)) return json({ error: "نام، ایمیل معتبر و در صورت تغییر، رمز حداقل ۸ نویسه لازم است." }, 400);
     const { error: accessError } = await adminClient.from("school_teacher_access").upsert({
-      user_id: userId, grades, active: true, updated_at: new Date().toISOString(),
+      user_id: userId, grades, permissions, active: true, updated_at: new Date().toISOString(),
     });
     if (accessError) return json({ error: accessError.message }, 400);
     const { error } = await adminClient.auth.admin.updateUserById(userId, {
       app_metadata: { ...target.user.app_metadata, role: "teacher", grades, active: true },
+      user_metadata: { ...target.user.user_metadata, display_name: displayName },
+      email, ...(password ? { password } : {}),
       ban_duration: "none",
     });
+    if (error) return json({ error: error.message }, 400);
+    return json({ ok: true });
+  }
+
+  if (action === "delete") {
+    const { error } = await adminClient.auth.admin.deleteUser(userId);
     if (error) return json({ error: error.message }, 400);
     return json({ ok: true });
   }
