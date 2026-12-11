@@ -36,7 +36,7 @@ async function loadSubjectRows(id){
 function renderExisting(items){
  const box=$("srExisting"),groups=new Map();
  items.forEach(x=>{const k=x.term||"کارنامه قبلی";if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x);});
- box.innerHTML="<h4>کارنامه‌های صادرشده</h4>"+(groups.size?[...groups.entries()].map(([term,rows])=>"<section class='sr-card'><div class='sr-actions' style='align-items:center;justify-content:space-between'><b>📋 "+esc(term)+"</b><div class='sr-actions'><button type='button' data-edit-report='"+esc(term)+"'>✏️ ویرایش کارنامه</button><button type='button' data-delete-report='"+esc(term)+"' style='background:#b42318;color:white'>حذف کارنامه</button></div></div><p class='sr-muted'>"+rows.length+" درس ثبت‌شده</p></section>").join(""):"هنوز کارنامه‌ای برای این ماه یا نوبت ثبت نشده است.");
+ box.innerHTML="<h4>کارنامه‌های صادرشده</h4>"+(groups.size?[...groups.entries()].map(([term,rows])=>"<section class='sr-card'><div class='sr-actions' style='align-items:center;justify-content:space-between'><b>📋 "+esc(term)+"</b><div class='sr-actions'><button type='button' data-edit-report='"+esc(term)+"'>✏️ ویرایش کارنامه</button><button type='button' data-delete-report='"+esc(term)+"' style='background:#b42318;color:white'>🗑️ حذف کارنامه</button></div></div><p class='sr-muted'>"+rows.length+" درس ثبت‌شده</p></section>").join(""):"هنوز کارنامه‌ای برای این ماه یا نوبت ثبت نشده است.");
  box.querySelectorAll("[data-edit-report]").forEach(x=>x.onclick=()=>editReportGroup(x.dataset.editReport));
  box.querySelectorAll("[data-delete-report]").forEach(x=>x.onclick=()=>deleteReportGroup(x.dataset.deleteReport));
 }
