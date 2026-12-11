@@ -83,9 +83,11 @@ function renderReport(s){
  window.addEventListener("afterprint",clearPrint,{once:true});
 }
 async function loadReportLibrary(url){
- if(window.html2canvas)return;
- if(!window.__srHtml2CanvasPromise)window.__srHtml2CanvasPromise=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error("بارگذاری ابزار ساخت فایل ناموفق بود."));document.head.appendChild(s)});
- await window.__srHtml2CanvasPromise;
+ const ready=url.includes("html2canvas")?()=>!!window.html2canvas:()=>!!window.jspdf;
+ if(ready())return;
+ const key=url.includes("html2canvas")?"__srHtml2CanvasPromise":"__srJsPdfPromise";
+ if(!window[key])window[key]=new Promise((resolve,reject)=>{const s=document.createElement("script");s.src=url;s.onload=resolve;s.onerror=()=>reject(new Error("بارگذاری ابزار ساخت فایل ناموفق بود."));document.head.appendChild(s)});
+ await window[key];
 }
 async function exportReportFile(index,format,button){
  const page=[...document.querySelectorAll(".sr-report-page")].find(x=>x.dataset.reportPage===String(index));
