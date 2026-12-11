@@ -29,7 +29,9 @@ async function loadSubjectRows(id){
  if(q.error){$("srAssessmentMsg").textContent="دریافت ارزشیابی‌های قبلی ناموفق بود: "+q.error.message;return;}
  const existing=new Map((q.data||[]).map(x=>[x.subject,x]));
  $("srSubjectRows").innerHTML=SUBJECTS[activeStudent.grade].map((subject,i)=>{const a=existing.get(subject);return "<div class='sr-card sr-subject-row' data-subject='"+esc(subject)+"' data-existing-id='"+(a?esc(a.id):"")+"'><b>"+(i+1)+". "+esc(subject)+"</b><div class='sr-grid'><label>ارزشیابی توصیفی<select class='sr-row-rating'><option value=''>انتخاب ارزشیابی</option>"+["خیلی خوب","خوب","قابل قبول","نیازمند تلاش بیشتر"].map(v=>"<option "+(a&&a.descriptive_grade===v?"selected":"")+">"+v+"</option>").join("")+"</select></label><label>توضیحات آموزگار<textarea class='sr-row-note' rows='2' placeholder='توضیح کوتاه درباره پیشرفت دانش‌آموز'>"+esc(a?.teacher_note||"")+"</textarea></label></div></div>";}).join("");
- renderExisting(q.data||[]);
+ const all=await dbx().from("school_student_assessments").select("id,term,subject").eq("student_id",id);
+ if(all.error){$("srAssessmentMsg").textContent="دریافت فهرست کارنامه‌ها ناموفق بود: "+all.error.message;return;}
+ renderExisting(all.data||[]);
 }
 function renderExisting(items){
  const box=$("srExisting"),groups=new Map();
@@ -41,7 +43,6 @@ function renderExisting(items){
 async function editReportGroup(term){
  if(term.startsWith("ماهانه - ")){$("srReportType").value="monthly";$("srReportPeriod").value=term.replace("ماهانه - ","");}
  else if(term==="نوبت اول")$("srReportType").value="term1";else if(term==="نوبت دوم")$("srReportType").value="term2";
- $("srReportType").dispatchEvent(new Event("change"));
  await loadSubjectRows(activeStudent.id);
  $("srSubjectRows")?.scrollIntoView({behavior:"smooth",block:"start"});
 }
