@@ -77,6 +77,62 @@ function openBook(box,id){
  }
  renderPersianLessons(box);
 }
+
+function buildLessonQuestionBank(lesson, lessonIndex){
+ const bank=[];
+ const words=lesson.words||[];
+ const points=lesson.points||[];
+ const distractors=["فقط حفظ کردن عنوان درس","بی‌توجهی به شواهد و نشانه‌ها","تکرار پاسخ دیگران بدون فهم موضوع","تصمیم‌گیری عجولانه و بدون بررسی","نوشتن جمله‌های نامرتبط با موضوع"];
+ words.slice(0,5).forEach((w,i)=>{
+  const wrong=words.filter((x,j)=>j!==i).map(x=>x[1]).slice(0,3);
+  while(wrong.length<3) wrong.push(distractors[(i+wrong.length)%distractors.length]);
+  const opts=[w[1],...wrong];
+  const correct=(lessonIndex+i)%4;
+  const rotated=opts.map((_,j)=>opts[(j-correct+4)%4]);
+  bank.push({kind:"mc",q:"معنی درست واژهٔ «"+w[0]+"» کدام است؟",opts:rotated,answer:correct,why:"معنی این واژه در درس: "+w[1]});
+ });
+ const conceptQs=[
+  {q:"کدام گزینه با موضوع اصلی درس («"+lesson.title+"») هماهنگ‌تر است؟",a:lesson.theme,d:["بی‌ارتباط دانستن موضوع با زندگی روزمره","توجه نکردن به پیام و مفهوم متن","حفظ کردن واژه‌ها بدون درک معنی"]},
+  {q:"برای نشان دادن فهم درست این درس، کدام کار مناسب‌تر است؟",a:"توضیح پیام درس با زبان خود و آوردن دلیل یا نمونه",d:["بازنویسی بی‌هدف چند جمله","پاسخ دادن بدون توجه به متن","تکرار عنوان بدون توضیح"]},
+  {q:"کدام روش به درک دقیق‌تر متن این درس کمک می‌کند؟",a:"توجه به واژه‌ها، ارتباط جمله‌ها و نشانه‌های متن",d:["خواندن شتاب‌زده و کنار گذاشتن پرسش‌ها","برداشت قطعی بدون شاهد","توجه فقط به طول متن"]},
+  {q:"اگر بخواهی دربارهٔ پیام درس نتیجه‌گیری کنی، چه باید بکنی؟",a:"از نکته‌ها و شواهد متن برای نتیجه‌گیری استفاده کنی",d:["فقط بر اساس حدس پاسخ بدهی","موضوع دیگری را جایگزین کنی","نتیجه را بدون دلیل اعلام کنی"]},
+  {q:"کدام گزینه بهترین کاربرد آموختهٔ این درس در زندگی است؟",a:lesson.points[0],d:["نادیده گرفتن آموخته‌ها در عمل","استفاده از پاسخ‌های نامرتبط","پرهیز از فکر کردن و پرسیدن"]}
+ ];
+ conceptQs.forEach((item,i)=>{
+  const opts=[item.a,...item.d]; const correct=(lessonIndex+i+1)%4;
+  const rotated=opts.map((_,j)=>opts[(j-correct+4)%4]);
+  bank.push({kind:"mc",q:item.q,opts:rotated,answer:correct,why:"پاسخ بر پایهٔ موضوع و نکته‌های آموزشی درس تنظیم شده است."});
+ });
+ const shortQs=[
+  ...lesson.questions,
+  "موضوع اصلی درس «"+lesson.title+"» را در دو یا سه جمله با زبان خود توضیح بده.",
+  "یکی از نکته‌های مهم درس را انتخاب کن و برای آن یک نمونه از زندگی روزمره بنویس.",
+  "رابطهٔ عنوان درس با پیام یا محتوای آن را توضیح بده.",
+  "اگر بخواهی این درس را برای دانش‌آموز دیگری توضیح بدهی، سه نکتهٔ اصلی را چه می‌گویی؟",
+  "یک واژهٔ مهم درس را انتخاب کن؛ معنی آن را بنویس و در جمله‌ای تازه به کار ببر.",
+  "کدام بخش یا نکتهٔ درس برای تو مهم‌تر است؟ دلیل انتخابت را بنویس.",
+  "یک پرسش تازه دربارهٔ موضوع درس طراحی کن و پاسخ مستدل آن را بنویس."
+ ];
+ shortQs.slice(0,10).forEach((q,i)=>bank.push({kind:"short",q,guide:"پاسخ باید مرتبط با موضوع درس، روشن و با جملهٔ کامل باشد."}));
+ const tf=[
+  {q:"موضوع و پیام درس باید با توجه به متن و نشانه‌های آن فهمیده شود.",a:true},
+  {q:"برای پاسخ دقیق به پرسش‌های درک مطلب، آوردن دلیل و توجه به متن هیچ اهمیتی ندارد.",a:false},
+  {q:"می‌توان آموختهٔ درس را با یک نمونهٔ مناسب از زندگی روزمره پیوند داد.",a:true},
+  {q:"معنی واژه‌ها در همهٔ جمله‌ها و موقعیت‌ها همیشه بدون توجه به بافت یکسان است.",a:false},
+  {q:"بازخوانی نوشته و اصلاح املا و نشانه‌گذاری به روشن‌تر شدن پیام کمک می‌کند.",a:true}
+ ];
+ tf.forEach((x,i)=>bank.push({kind:"tf",q:x.q,answer:x.a,why:x.a?"این گزاره با اصول فهم و یادگیری درس هماهنگ است.":"معنی و پیام واژه یا جمله باید با توجه به بافت و شواهد بررسی شود."}));
+ const writing=[
+  lesson.writing,
+  "خلاصه‌ای پنج‌جمله‌ای از موضوع درس بنویس؛ از تکرار جمله‌ها بپرهیز.",
+  "یک گفت‌وگوی کوتاه طراحی کن که در آن دو نفر دربارهٔ موضوع درس نظر بدهند و برای گفته‌هایشان دلیل بیاورند.",
+  "یک نقشهٔ مفهومی متنی بساز: عنوان درس را بنویس و دست‌کم چهار نکتهٔ مرتبط با آن را زیرش بیاور.",
+  "پیام درس را به یک موقعیت واقعی در خانه یا مدرسه پیوند بده و در یک بند توضیح بده."
+ ];
+ writing.forEach(q=>bank.push({kind:"write",q,guide:"نوشته باید مرتبط، منسجم، دارای جمله‌های کامل و از نظر املا و نشانه‌گذاری بازبینی‌شده باشد."}));
+ return bank.slice(0,30);
+}
+const grade6PersianQuestionBanks=lessons.map((lesson,index)=>buildLessonQuestionBank(lesson,index));
 function renderPersianLessons(box){
  const area=box.querySelector("#g6BookArea");
  area.innerHTML='<div class="g6panel"><button class="g6back" id="g6HomeBack">⬅ بازگشت به کتاب‌ها</button><h3>📖 فارسی ششم | فهرست درس‌ها</h3><p class="tipbox">چاپ مبنا: نسخه‌ی سال تحصیلی ۱۴۰۵–۱۴۰۶. درسنامه‌ها و تمرین‌ها تألیفی‌اند و متن کامل کتاب بازنشر نشده است.</p><h3>آغاز کتاب</h3><div class="g6notice"><b>ستایش: «به نام آنکه جان را فکرت آموخت»</b><br>پیش از درس اول، ستایش آغاز کتاب را بخوان و دربارهٔ پیوند اندیشه، دانایی و آفرینش گفت‌وگو کن.</div><div class="g6lessons">'+lessons.map((l,i)=>'<button class="g6lesson" data-lesson="'+i+'"><span>📘</span><span><b>درس '+(i+1)+' ـ '+esc(l.title)+'</b><small>فصل '+esc(l.chapter)+' | آموزش، واژه، املا، نگارش و درک مطلب</small></span></button>').join("")+'</div><h3>بخش‌های همراه کتاب</h3><div class="g6lessons">'+extras.map((e,i)=>'<div class="g6lesson"><span>📚</span><span><b>'+esc(e.label)+'</b><small>پس از درس '+e.after+' | '+esc(e.note)+'</small></span></div>').join("")+'</div><h3>پایان کتاب</h3><div class="g6notice"><b>نیایش: «خدایا، جهان پادشاهی تو راست»</b><br>پس از درس هفدهم، نیایش پایانی را از کتاب بخوان و مفهوم سپاس و فروتنی را با زبان خود بیان کن.</div></div>';
@@ -85,7 +141,7 @@ function renderPersianLessons(box){
 }
 function renderPersianLesson(box,index){
  const l=lessons[index],deep=lessonDeepContent[index],area=box.querySelector("#g6BookArea");if(!l||!area)return;
- area.innerHTML='<div class="g6panel"><button class="g6back" id="g6LessonsBack">⬅ بازگشت به فهرست درس‌ها</button><button class="g6back" id="g6BooksBack">📚 بازگشت به کتاب‌ها</button><h3>فارسی ششم | درس '+(index+1)+' ـ '+esc(l.title)+'</h3><p><b>فصل:</b> '+esc(l.chapter)+'　 <b>موضوع:</b> '+esc(l.theme)+'</p><div class="g6tabs"><button class="active" data-tab="learn">📖 آموزش درس</button><button data-tab="words">📘 واژه‌آموزی</button><button data-tab="language">🖊 دانش زبانی</button><button data-tab="spelling">✍️ املا و نگارش</button><button data-tab="questions">🧠 درک مطلب</button><button data-tab="practice">📝 تمرین</button><button data-tab="self">✅ خودسنجی</button></div><div id="g6TabBody"></div></div>';
+ area.innerHTML='<div class="g6panel"><button class="g6back" id="g6LessonsBack">⬅ بازگشت به فهرست درس‌ها</button><button class="g6back" id="g6BooksBack">📚 بازگشت به کتاب‌ها</button><h3>فارسی ششم | درس '+(index+1)+' ـ '+esc(l.title)+'</h3><p><b>فصل:</b> '+esc(l.chapter)+'　 <b>موضوع:</b> '+esc(l.theme)+'</p><div class="g6tabs"><button class="active" data-tab="learn">📖 آموزش درس</button><button data-tab="words">📘 واژه‌آموزی</button><button data-tab="language">🖊 دانش زبانی</button><button data-tab="spelling">✍️ املا و نگارش</button><button data-tab="questions">🧠 درک مطلب</button><button data-tab="practice">📝 تمرین</button><button data-tab="self">✅ خودسنجی</button><button data-tab="bank">🧾 بانک ۳۰ سؤال</button></div><div id="g6TabBody"></div></div>';
  area.querySelector("#g6LessonsBack").onclick=()=>renderPersianLessons(box);area.querySelector("#g6BooksBack").onclick=()=>home(box);
  const body=area.querySelector("#g6TabBody");
  const render=tab=>{
@@ -96,6 +152,19 @@ function renderPersianLesson(box,index){
   if(tab==="spelling")body.innerHTML='<h3>واژه‌های پیشنهادی برای تمرین املا</h3><p>این فهرست، واژه‌های آموزشی مرتبط با موضوع درس است؛ برای املای رسمی متن کتاب، واژه‌ها باید با صفحه‌ی چاپی تطبیق داده شوند.</p><div class="g6lessons">'+lessonDict[index].map((w,i)=>'<div class="g6lesson"><span>'+(i+1)+'.</span><span><b>'+esc(w)+'</b></span></div>').join("")+'</div><h3>تمرین نوشتاری</h3><p>'+esc(lessonWriting[index])+'</p>';
   if(tab==="questions")body.innerHTML='<h3>پرسش‌های درک مطلب و گفت‌وگو</h3><ol><li>'+esc(lessonChecks[index][0])+'</li><li>'+esc(l.questions[0])+'</li><li>'+esc(l.questions[1])+'</li><li>'+esc(l.questions[2])+'</li></ol><p class="g6notice">پاسخ‌ها را با جمله‌های کامل و با زبان خودت بنویس. اگر پاسخ به متن کتاب وابسته است، به بخش مربوط در کتاب مراجعه کن.</p>';
   if(tab==="practice")body.innerHTML='<h3>پرسش درک مطلب</h3><p>'+esc(lessonChecks[index][0])+'</p><h3>نگارش</h3><p>'+esc(l.writing)+'</p><p>پس از نوشتن، املا، فاصله، نیم‌فاصله و نشانه‌گذاری را بازبینی کن.</p>';
+
+  if(tab==="bank"){
+   const qs=grade6PersianQuestionBanks[index];
+   body.innerHTML='<div class="g6notice"><b>بانک پرسش درس '+(index+1)+'</b> | ۳۰ سؤال استاندارد در چهار قالب: چهارگزینه‌ای، کوتاه‌پاسخ، درست/نادرست و نگارش. پرسش‌ها تألیفی‌اند و برای همین درس تنظیم شده‌اند.</div><div class="g6questionlist">'+qs.map((q,i)=>{
+    let inner='';
+    if(q.kind==="mc") inner='<ol type="الف">'+q.opts.map((o,j)=>'<li><label><input type="radio" name="g6bank_'+i+'" value="'+j+'"> '+esc(o)+'</label></li>').join("")+'</ol>';
+    else if(q.kind==="tf") inner='<div class="g6tf"><label><input type="radio" name="g6bank_'+i+'" value="true"> درست</label>　<label><input type="radio" name="g6bank_'+i+'" value="false"> نادرست</label></div>';
+    else inner='<textarea rows="'+(q.kind==="write"?4:2)+'" class="g6answerbox" placeholder="'+(q.kind==="write"?"پاسخ نوشتاری خود را اینجا بنویس...":"پاسخ خود را با جملهٔ کامل بنویس...")+'"></textarea>';
+    return '<section class="g6question" data-qindex="'+i+'"><b>سؤال '+(i+1)+' ـ '+(q.kind==="mc"?"چهارگزینه‌ای":q.kind==="tf"?"درست یا نادرست":q.kind==="short"?"پاسخ کوتاه":"نگارش")+'</b><p>'+esc(q.q)+'</p>'+inner+'<details><summary>راهنمای پاسخ / پاسخ درست</summary><p>'+esc(q.why||q.guide)+'</p></details></section>';
+   }).join("")+'</div><button type="button" id="g6GradeBank">تصحیح سؤال‌های عینی</button><p id="g6BankScore" aria-live="polite"></p><div class="g6notice">سؤال‌های کوتاه‌پاسخ و نگارش نیازمند بررسی محتوایی هستند؛ راهنمای پاسخ برای خودارزیابی ارائه شده است.</div>';
+   const grade=body.querySelector("#g6GradeBank");
+   grade.onclick=()=>{let total=0,correct=0,answered=0;qs.forEach((q,i)=>{if(q.kind!=="mc"&&q.kind!=="tf")return;total++;const el=body.querySelector('input[name="g6bank_'+i+'"]:checked');if(el){answered++;if((q.kind==="mc"&&Number(el.value)===q.answer)||(q.kind==="tf"&&el.value===String(q.answer)))correct++;}});body.querySelector("#g6BankScore").textContent="نتیجهٔ بخش عینی: "+correct+" پاسخ درست از "+total+" سؤال؛ "+answered+" سؤال پاسخ داده شده است. سؤال‌های تشریحی را با راهنمای پاسخ بررسی کن.";};
+  }
   if(tab==="self")body.innerHTML='<h3>خودسنجی درس</h3><div class="g6question"><b>'+esc(lessonChecks[index][0])+'</b><ol type="الف"><li><label><input type="radio" name="g6answer" value="1"> '+esc(lessonChecks[index][1])+'</label></li><li><label><input type="radio" name="g6answer" value="2"> '+esc(lessonChecks[index][2])+'</label></li><li><label><input type="radio" name="g6answer" value="3"> '+esc(lessonChecks[index][3])+'</label></li></ol><button type="button" id="g6CheckAnswer">بررسی پاسخ</button><p id="g6AnswerFeedback" aria-live="polite"></p><details><summary>نمایش پاسخ و توضیح</summary><p>'+esc(lessonChecks[index][1])+'</p></details></div><div class="g6notice">این تمرین آموزشی است و نمرهٔ رسمی محسوب نمی‌شود.</div>';
   const checkButton=body.querySelector("#g6CheckAnswer");if(checkButton)checkButton.onclick=()=>{const selected=body.querySelector('input[name="g6answer"]:checked'),feedback=body.querySelector("#g6AnswerFeedback");feedback.textContent=!selected?"ابتدا یک پاسخ انتخاب کن.":selected.value==="1"?"آفرین؛ پاسخ درست است.":"این پاسخ درست نیست؛ یک بار دیگر فکر کن و سپس پاسخ را بررسی کن."};
   const speak=body.querySelector("#g6Speak");if(speak)speak.onclick=()=>{if(!("speechSynthesis" in window)){alert("خوانش صوتی در این مرورگر پشتیبانی نمی‌شود.");return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(deep);u.lang="fa-IR";u.rate=.88;speechSynthesis.speak(u);};
