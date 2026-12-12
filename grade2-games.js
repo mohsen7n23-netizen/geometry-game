@@ -207,10 +207,46 @@ const spellingFillers=["هم‌کلاسی","همراه","آفرین","برگه",
 spellingLessons.forEach(l=>{let k=0;while(l.words.length<25&&k<spellingFillers.length){const w=spellingFillers[(l.n*7+k)%spellingFillers.length];if(!l.words.includes(w))l.words.push(w);k++}});
 
 const spellingSwap={"س":["ص","ث"],"ص":["س","ث"],"ث":["س","ص"],"ز":["ذ","ض"],"ذ":["ز","ض"],"ض":["ز","ظ"],"ظ":["ز","ض"],"ت":["ط"],"ط":["ت"],"ه":["ح"],"ح":["ه"],"ق":["غ"],"غ":["ق"],"ا":["ع"],"ع":["ا"]};
-function spellingOptions(word,index){const wrong=[];for(let i=0;i<word.length&&wrong.length<2;i++){for(const ch of spellingSwap[word[i]]||[]){const v=word.slice(0,i)+ch+word.slice(i+1);if(v!==word&&!wrong.includes(v))wrong.push(v);if(wrong.length===2)break}}let k=0;while(wrong.length<2&&k<word.length){const v=word.slice(0,k)+word.slice(k+1);if(v&&v!==word&&!wrong.includes(v))wrong.push(v);k++}while(wrong.length<2)wrong.push(word+"ه");const opts=[word,wrong[0],wrong[1]],correct=index%3;return correct===0?opts:correct===1?[opts[1],opts[0],opts[2]]:[opts[1],opts[2],opts[0]]}
-function spellingQuestions(words){const prompts=["کدام واژه درست نوشته شده است؟","کدام گزینه املای صحیح دارد؟","واژه‌ی درست را پیدا کن.","کدام کلمه بدون غلط نوشته شده است؟","املای درست کدام است؟","کدام واژه را باید در دفتر بنویسیم؟","کدام گزینه درست‌تر نوشته شده است؟","واژه‌ی صحیح را انتخاب کن.","در کدام گزینه غلط املایی وجود ندارد؟","کدام شکل نوشتاری درست است؟","کدام کلمه را درست می‌بینی؟","گزینه‌ی درست را پیدا کن.","کدام واژه با املای صحیح آمده است؟","کدام کلمه درست نوشته شده؟","به املای واژه‌ها دقت کن؛ کدام درست است؟","کدام گزینه را می‌توان درست دانست؟","شکل صحیح واژه کدام است؟","کدام واژه نیاز به اصلاح ندارد؟","واژه‌ی بی‌غلط را انتخاب کن.","کدام کلمه املای درست‌تری دارد؟","کدام گزینه را درست می‌نویسند؟","از میان گزینه‌ها، املای صحیح را برگزین.","کدام واژه درست ثبت شده است؟","کدام نوشتار صحیح است؟","پاسخ درست املایی را انتخاب کن."];return words.slice(0,25).map((w,i)=>[prompts[i],spellingOptions(w,i),i%3])}
-let current=0,at=0,score=0,locked=false,student="";
-let customQuestions=null,customTitle="",activeSpelling=false;
+function spellingOptions(word,index){
+ const common={"مسئول":["مسعول","مسئل"],"دانش‌آموز":["دانش اموز","دانشاموز"],"کتاب‌خانه":["کتاب خانه","کتابخانهه"],"درست‌کار":["درستکار","درستگار"],"گنجشک":["گنجشگ","گنجش"],"خوش‌حال":["خوشحالل","خوش هال"],"محلّه":["محلهه","محله"],"چراغانی":["چراغانیی","چراغانیه"],"شیرینی":["شیرینیی","شیرینیه"],"فردوسی":["فردوسیی","فردوسیع"],"شاهنامه":["شاه نام","شاهنامهه"],"هم‌فکری":["هم فکری","همفکریی"],"پیش‌نماز":["پیش نماز","پیش‌نمازّ"],"خانه‌تکانی":["خانه تکانی","خانه‌تکانیی"],"دیدوبازدید":["دید و بازدید","دیدوبازدیدد"]};
+ let wrong=(common[word]||[]).filter(v=>v!==word);
+ const swaps={"س":"ص","ص":"س","ز":"ذ","ذ":"ز","ت":"ط","ط":"ت","ق":"غ","غ":"ق","ح":"ه","ه":"ح","ا":"ع","ع":"ا"};
+ for(let i=0;i<word.length&&wrong.length<2;i++){const ch=swaps[word[i]];if(ch){const v=word.slice(0,i)+ch+word.slice(i+1);if(v!==word&&!wrong.includes(v))wrong.push(v)}}
+ if(wrong.length<2){const variants=[word.replace(/آ/g,"ا"),word.replace(/ی/g,"ي"),word.replace(/ک/g,"ك")];for(const v of variants)if(v!==word&&!wrong.includes(v)&&wrong.length<2)wrong.push(v)}
+ while(wrong.length<2)wrong.push(word+"ا");
+ const opts=[word,wrong[0],wrong[1]],correct=index%3;
+ return correct===0?opts:correct===1?[opts[1],opts[0],opts[2]]:[opts[1],opts[2],opts[0]];
+}
+function spellingQuestions(words){
+ const prompts=[
+ "برای نوشتن درست این واژه در دفتر، کدام گزینه را انتخاب می‌کنی؟",
+ "آموزگار این واژه را برای دیکته گفته است؛ شکل درست آن کدام است؟",
+ "کدام شکل نوشتاری را می‌توانی در یک نامه‌ی درست به کار ببری؟",
+ "روی برچسب کتاب باید املای درست نوشته شود؛ کدام گزینه درست است؟",
+ "کدام گزینه را باید در فهرست واژه‌های درست نگه داریم؟",
+ "در نوشته‌ی دانش‌آموز، کدام شکل واژه بدون غلط است؟",
+ "برای کامل کردن دفتر واژه‌ها، کدام نوشتار صحیح است؟",
+ "کدام گزینه را می‌توان در یک جمله‌ی درست نوشت؟",
+ "اگر بخواهی این واژه را به دوستت آموزش بدهی، کدام شکل را نشان می‌دهی؟",
+ "در کارت واژه‌ها، املای صحیح کدام گزینه است؟",
+ "کدام گزینه شکل درست واژه‌ی شنیده‌شده را نشان می‌دهد؟",
+ "کدام واژه را آموزگار در دیکته درست می‌داند؟",
+ "کدام نوشتار برای عنوان یک برگه مناسب و درست است؟",
+ "کدام گزینه را باید از میان شکل‌های نادرست جدا کنیم؟",
+ "کدام شکل واژه در کتاب فارسی درست نوشته می‌شود؟",
+ "برای نوشتن این واژه روی تابلو، کدام گزینه درست است؟",
+ "کدام گزینه را می‌توان بدون اصلاح در دفتر نوشت؟",
+ "کدام املای واژه را باید به خاطر بسپاری؟",
+ "کدام شکل نوشتاری از نظر املا درست است؟",
+ "کدام گزینه برای نوشتن این واژه در تکلیف مناسب است؟",
+ "در مسابقه‌ی املا، کدام گزینه پاسخ درست است؟",
+ "کدام نوشتار را باید برای واژه‌ی هدف انتخاب کنی؟",
+ "کدام گزینه املای درست واژه را نشان می‌دهد؟",
+ "اگر واژه را روی کارت آموزشی بنویسی، کدام شکل درست است؟",
+ "کدام گزینه را به عنوان املای صحیح علامت می‌زنی؟"
+ ];
+ return words.slice(0,25).map((w,i)=>[prompts[i],spellingOptions(w,i),i%3]);
+}
 function style(){if(document.getElementById("g2gamesStyle"))return;const s=document.createElement("style");s.id="g2gamesStyle";s.textContent='.g2games{color:#203b61}.g2games .g2hero{padding:22px;border-radius:22px;background:linear-gradient(120deg,#173b70,#2877bd 58%,#1a9b9a);color:white;text-align:center;margin:14px 0}.g2games .g2hero h2{color:white;margin:4px}.g2games .g2grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.g2games .g2tile{display:flex;align-items:center;text-align:right;gap:12px;min-height:100px;padding:14px;border:1px solid #dce7f5;border-radius:18px;background:var(--tile,#fff);color:#203b61;box-shadow:0 6px 16px #294c7510}.g2games .ico{font-size:34px}.g2games .g2tile strong,.g2games .g2tile small{display:block}.g2games .g2tile small{color:#61738a;font-size:13px}.g2games .g2play{padding:18px;border:1px solid #dce7f5;border-radius:20px;background:#fff;box-shadow:0 8px 22px #294c7510}.g2games .g2bar{height:10px;background:#e8eef6;border-radius:99px;overflow:hidden;margin:12px 0}.g2games .g2bar span{display:block;height:100%;background:linear-gradient(90deg,#22a58e,#4f83db)}.g2games .g2choice{display:block;width:100%;text-align:right;margin:9px 0;background:#f1f6ff;color:#23466f;border:1px solid #dbe7f6}.g2games .g2choice.correct{background:#d9f7e7!important;border-color:#48b77c!important}.g2games .g2choice.wrong{background:#ffe5e8!important;border-color:#e58a96!important}.g2games .g2badge{display:inline-block;padding:5px 12px;border-radius:99px;background:#eaf3ff;color:#285a91;font-size:14px}.g2games .g2feedback{min-height:36px;font-weight:bold}.g2games .g2result{text-align:center;padding:24px;background:linear-gradient(140deg,#f4f9ff,#f0fff8);border-radius:20px}.g2games .g2bigscore{font-size:42px;color:#18784f;font-weight:bold}.g2games .g2back{background:#64748b}@media(max-width:520px){.g2games .g2grid{grid-template-columns:1fr}.g2games .g2tile{min-height:84px}.g2games .g2play{padding:13px}}';document.head.appendChild(s)}
 function shell(box){style();box.innerHTML='<div class="g2games"><div class="g2hero"><div style="font-size:42px">🎮🌟</div><h2>شهر بازیِ یادگیری پایه دوم</h2><p>۱۲ بازی جذاب؛ یاد بگیر، بازی کن و ستاره بگیر!</p><span class="g2badge">ویژه دانش‌آموزان پایه دوم</span></div><div id="g2gameHome"><p class="muted">بازی‌های آموزشی ۱۰ پرسش دارند؛ بازی املایی شامل ۱۷ درس و ۲۵ پرسش برای هر درس است.</p><div class="g2grid">'+games.map((g,i)=>'<button class="g2tile" data-game="'+i+'" style="--tile:'+g.color+'"><span class="ico">'+g.icon+'</span><span><strong>'+(i===0?"بازی املایی درس به درس":(i+1)+'. '+g.title)+'</strong><small>'+(i===0?"تمرین جداگانه‌ی ۱۷ درس فارسی":g.topic)+'</small><small>'+(i===0?"۱۷ درس | هر درس ۲۵ پرسش":g.qs.length+" پرسش | حداکثر "+g.qs.length+" ستاره")+'</small></span></button>').join("")+'</div></div><div id="g2gameStage"></div></div>';box.querySelectorAll("[data-game]").forEach(b=>b.addEventListener("click",()=>start(Number(b.dataset.game))))}
 function activeGame(){if(current===0&&customQuestions)return{icon:"✏️",title:customTitle,qs:customQuestions};return games[current]}
