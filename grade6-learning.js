@@ -136,7 +136,8 @@ function buildLessonQuestionBank(lesson, lessonIndex){
 const grade6PersianQuestionBanks=lessons.map((lesson,index)=>buildLessonQuestionBank(lesson,index));
 function renderPersianLessons(box){
  const area=box.querySelector("#g6BookArea");
- area.innerHTML='<div class="g6panel"><button class="g6back" id="g6HomeBack">⬅ بازگشت به کتاب‌ها</button><h3>📖 فارسی ششم | فهرست درس‌ها</h3><div class="g6lessons" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;">'+lessons.map((l,i)=>'<button class="g6lesson" style="min-width:0;min-height:48px;padding:9px 6px;justify-content:center;text-align:center;" data-lesson="'+i+'"><b>درس '+(i+1)+'</b></button>').join("")+'</div></div>';
+ const ordinals=["اول","دوم","سوم","چهارم","پنجم","ششم","هفتم","هشتم","نهم","دهم","یازدهم","دوازدهم","سیزدهم","چهاردهم","پانزدهم","شانزدهم","هفدهم"];
+ area.innerHTML='<div class="g6panel"><button class="g6back" id="g6HomeBack">⬅ بازگشت به کتاب‌ها</button><h3>📖 فارسی ششم | فهرست درس‌ها</h3><div class="g6lessons" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:8px;">'+lessons.map((l,i)=>'<button class="g6lesson" style="min-width:0;min-height:54px;padding:9px 6px;justify-content:center;text-align:center;" data-lesson="'+i+'"><b>درس '+ordinals[i]+' ('+esc(l.title)+')</b></button>').join("")+'</div></div>';
  area.querySelector("#g6HomeBack").onclick=()=>{home(box);scrollG6To(box.querySelector(".g6learn"));};
  area.querySelectorAll("[data-lesson]").forEach(btn=>btn.onclick=()=>{renderPersianLesson(box,Number(btn.dataset.lesson));scrollG6To(area);});
  scrollG6To(area);
