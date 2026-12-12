@@ -63,6 +63,7 @@ function styles(){
  st.textContent=`.g6learn{color:#203b61}.g6learn .g6grid,.g6learn .g6lessons{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:12px;margin:16px 0}.g6learn .g6book,.g6learn .g6lesson{display:flex;gap:12px;align-items:center;text-align:right;background:linear-gradient(140deg,#fff,#f1f7ff);color:#24466f;border:1px solid #dce8f6;border-radius:16px;padding:14px;min-height:82px}.g6learn .g6book .ico{font-size:30px}.g6learn .g6book span:last-child,.g6learn .g6lesson span:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}.g6learn b,.g6learn small{display:block;line-height:1.9}.g6learn small{color:#60758e}.g6learn .g6panel{padding:16px;border:1px solid #dce8f6;border-radius:16px;background:#fff;margin:12px 0;line-height:2}.g6learn .g6panel h3{background:#eef5ff;padding:8px 12px;border-radius:9px}.g6learn .g6tabs{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}.g6learn .g6tabs button{flex:1;min-width:125px;background:#eaf2ff;color:#24466f}.g6learn .g6tabs button.active{background:#245fa7;color:white}.g6learn .g6back{background:#eef4fb;color:#24466f;margin-bottom:12px}.g6learn table{width:100%;border-collapse:collapse}.g6learn th,.g6learn td{border:1px solid #dce6f1;padding:8px;text-align:right}.g6learn .g6notice{background:#fff8e8;border-right:4px solid #e0a52f;padding:12px;border-radius:9px;line-height:2}.g6learn li{margin:8px 0}.g6learn .g6question{background:#f5f9ff;padding:12px;border-radius:10px;margin:10px 0}.g6learn .g6book:focus,.g6learn .g6lesson:focus,.g6learn button:focus{outline:3px solid #8ab8e8;outline-offset:2px}@media(max-width:520px){.g6learn .g6tabs button{min-width:100%}}`;
  document.head.appendChild(st);
 }
+function scrollG6To(el){if(!el)return;requestAnimationFrame(()=>{const y=el.getBoundingClientRect().top+window.pageYOffset-14;window.scrollTo({top:Math.max(0,y),behavior:"smooth"});});}
 function home(box){
  currentBox=box;styles();
  box.innerHTML='<div class="g6learn"><h2>📚 آموزش‌های پایه ششم</h2><p class="tipbox">کتاب را انتخاب کن. آموزش فارسی به‌صورت درس‌به‌درس آماده شده و کتاب‌های دیگر در مرحله‌های بعد تکمیل می‌شوند.</p><div class="g6grid">'+books.map(b=>'<button class="g6book" data-book="'+b.id+'"><span class="ico">'+b.icon+'</span><span><b>'+b.name+' ششم</b><small>'+b.count+' | '+b.note+'</small></span></button>').join("")+'</div><div id="g6BookArea"></div></div>';
@@ -73,9 +74,9 @@ function openBook(box,id){
  const b=books.find(x=>x.id===id),area=box.querySelector("#g6BookArea");if(!b||!area)return;
  if(id!=="persian"){
   area.innerHTML='<div class="g6panel"><button class="g6back" id="g6HomeBack">⬅ بازگشت به کتاب‌ها</button><h3>'+b.icon+' '+b.name+' ششم</h3><p>'+b.note+'</p><div class="g6notice">فهرست کتاب ثبت شده است؛ محتوای درس‌به‌درس این کتاب هنوز ساخته نشده. پس از تکمیل فارسی، همین ساختار برای این کتاب هم تکمیل می‌شود. هیچ محتوای حدسی به‌عنوان متن کتاب نمایش داده نمی‌شود.</div></div>';
-  area.querySelector("#g6HomeBack").onclick=()=>home(box);return;
+  area.querySelector("#g6HomeBack").onclick=()=>{home(box);scrollG6To(box.querySelector(".g6learn"));};scrollG6To(area);return;
  }
- renderPersianLessons(box);
+ renderPersianLessons(box);scrollG6To(area);
 }
 
 function buildLessonQuestionBank(lesson, lessonIndex){
@@ -136,13 +137,15 @@ const grade6PersianQuestionBanks=lessons.map((lesson,index)=>buildLessonQuestion
 function renderPersianLessons(box){
  const area=box.querySelector("#g6BookArea");
  area.innerHTML='<div class="g6panel"><button class="g6back" id="g6HomeBack">⬅ بازگشت به کتاب‌ها</button><h3>📖 فارسی ششم | فهرست درس‌ها</h3><p class="tipbox">چاپ مبنا: نسخه‌ی سال تحصیلی ۱۴۰۵–۱۴۰۶. درسنامه‌ها و تمرین‌ها تألیفی‌اند و متن کامل کتاب بازنشر نشده است.</p><h3>آغاز کتاب</h3><div class="g6notice"><b>ستایش: «به نام آنکه جان را فکرت آموخت»</b><br>پیش از درس اول، ستایش آغاز کتاب را بخوان و دربارهٔ پیوند اندیشه، دانایی و آفرینش گفت‌وگو کن.</div><div class="g6lessons">'+lessons.map((l,i)=>'<button class="g6lesson" data-lesson="'+i+'"><span>📘</span><span><b>درس '+(i+1)+' ـ '+esc(l.title)+'</b><small>فصل '+esc(l.chapter)+' | آموزش، واژه، املا، نگارش و درک مطلب</small></span></button>').join("")+'</div><h3>بخش‌های همراه کتاب</h3><div class="g6lessons">'+extras.map((e,i)=>'<div class="g6lesson"><span>📚</span><span><b>'+esc(e.label)+'</b><small>پس از درس '+e.after+' | '+esc(e.note)+'</small></span></div>').join("")+'</div><h3>پایان کتاب</h3><div class="g6notice"><b>نیایش: «خدایا، جهان پادشاهی تو راست»</b><br>پس از درس هفدهم، نیایش پایانی را از کتاب بخوان و مفهوم سپاس و فروتنی را با زبان خود بیان کن.</div></div>';
- area.querySelector("#g6HomeBack").onclick=()=>home(box);
- area.querySelectorAll("[data-lesson]").forEach(btn=>btn.onclick=()=>renderPersianLesson(box,Number(btn.dataset.lesson)));
+ area.querySelector("#g6HomeBack").onclick=()=>{home(box);scrollG6To(box.querySelector(".g6learn"));};
+ area.querySelectorAll("[data-lesson]").forEach(btn=>btn.onclick=()=>{renderPersianLesson(box,Number(btn.dataset.lesson));scrollG6To(area);});
+ scrollG6To(area);
 }
 function renderPersianLesson(box,index){
  const l=lessons[index],deep=lessonDeepContent[index],area=box.querySelector("#g6BookArea");if(!l||!area)return;
- area.innerHTML='<div class="g6panel"><button class="g6back" id="g6LessonsBack">⬅ بازگشت به فهرست درس‌ها</button><button class="g6back" id="g6BooksBack">📚 بازگشت به کتاب‌ها</button><h3>فارسی ششم | درس '+(index+1)+' ـ '+esc(l.title)+'</h3><p><b>فصل:</b> '+esc(l.chapter)+'　 <b>موضوع:</b> '+esc(l.theme)+'</p><div class="g6tabs"><button class="active" data-tab="learn">📖 آموزش درس</button><button data-tab="words">📘 واژه‌آموزی</button><button data-tab="language">🖊 دانش زبانی</button><button data-tab="spelling">✍️ املا و نگارش</button><button data-tab="questions">🧠 درک مطلب</button><button data-tab="practice">📝 تمرین</button><button data-tab="self">✅ خودسنجی</button><button data-tab="bank">🧾 بانک ۳۰ سؤال</button></div><div id="g6TabBody"></div></div>';
- area.querySelector("#g6LessonsBack").onclick=()=>renderPersianLessons(box);area.querySelector("#g6BooksBack").onclick=()=>home(box);
+ const attachedExtras=extras.filter(e=>e.after===index+1);
+ area.innerHTML='<div class="g6panel"><button class="g6back" id="g6LessonsBack">⬅ بازگشت به فهرست درس‌ها</button><button class="g6back" id="g6BooksBack">📚 بازگشت به کتاب‌ها</button><h3>فارسی ششم | درس '+(index+1)+' ـ '+esc(l.title)+'</h3><p><b>فصل:</b> '+esc(l.chapter)+'　 <b>موضوع:</b> '+esc(l.theme)+'</p><div class="g6tabs"><button class="active" data-tab="learn">📖 آموزش درس</button><button data-tab="words">📘 واژه‌آموزی</button><button data-tab="language">🖊 دانش زبانی</button><button data-tab="spelling">✍️ املا و نگارش</button><button data-tab="questions">🧠 درک مطلب</button><button data-tab="practice">📝 تمرین</button><button data-tab="self">✅ خودسنجی</button><button data-tab="bank">🧾 بانک ۳۰ سؤال</button>'+attachedExtras.map((e,i)=>'<button data-companion-tab="'+i+'">'+esc(e.label)+'</button>').join('')+'</div><div id="g6TabBody"></div></div>';
+ area.querySelector("#g6LessonsBack").onclick=()=>{renderPersianLessons(box);scrollG6To(area);};area.querySelector("#g6BooksBack").onclick=()=>{home(box);scrollG6To(box.querySelector(".g6learn"));};
  const body=area.querySelector("#g6TabBody");
  const render=tab=>{
   area.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===tab));
@@ -169,7 +172,9 @@ function renderPersianLesson(box,index){
   const checkButton=body.querySelector("#g6CheckAnswer");if(checkButton)checkButton.onclick=()=>{const selected=body.querySelector('input[name="g6answer"]:checked'),feedback=body.querySelector("#g6AnswerFeedback");feedback.textContent=!selected?"ابتدا یک پاسخ انتخاب کن.":selected.value==="1"?"آفرین؛ پاسخ درست است.":"این پاسخ درست نیست؛ یک بار دیگر فکر کن و سپس پاسخ را بررسی کن."};
   const speak=body.querySelector("#g6Speak");if(speak)speak.onclick=()=>{if(!("speechSynthesis" in window)){alert("خوانش صوتی در این مرورگر پشتیبانی نمی‌شود.");return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(deep);u.lang="fa-IR";u.rate=.88;speechSynthesis.speak(u);};
  };
- area.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>render(btn.dataset.tab));render("learn");
+ area.querySelectorAll("[data-tab]").forEach(btn=>btn.onclick=()=>{render(btn.dataset.tab);scrollG6To(body);});
+ area.querySelectorAll("[data-companion-tab]").forEach(btn=>btn.onclick=()=>{const e=attachedExtras[Number(btn.dataset.companionTab)];if(!e)return;area.querySelectorAll("[data-tab],[data-companion-tab]").forEach(x=>x.classList.toggle("active",x===btn));body.innerHTML='<div class="g6notice"><h3>'+esc(e.label)+'</h3><p>'+esc(e.note)+'</p><h4>فعالیت این بخش</h4><p>متن همین بخش را از کتاب بخوان؛ واژه‌های دشوار، پیام اصلی و یک شاهد از متن را در دفترت ثبت کن.</p><label>یادداشت و پاسخ من<textarea rows="5" style="width:100%;box-sizing:border-box"></textarea></label></div>';scrollG6To(body);});
+ render("learn");
 }
 window.renderGrade6Learning=home;
 })();
