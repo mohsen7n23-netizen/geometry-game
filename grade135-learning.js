@@ -1,0 +1,29 @@
+/* ساختار کتاب‌ها و فهرست درس‌های پایه‌های اول، سوم، چهارم و پنجم */
+(function(){
+"use strict";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const gradeData={
+1:[
+["فارسی می‌خوانم","📖", "درس ۱","درس ۲","درس ۳","درس ۴","درس ۵","درس ۶","درس ۷","درس ۸","درس ۹","درس ۱۰","درس ۱۱","درس ۱۲","درس ۱۳","درس ۱۴","درس ۱۵","درس ۱۶","درس ۱۷"],
+["فارسی می‌نویسم","✍️","نگاره ۱","نگاره ۲","نگاره ۳","نگاره ۴","نگاره ۵","نگاره ۶","نگاره ۷","نگاره ۸","نشانه ۱","نشانه ۲","نشانه ۳","نشانه ۴","نشانه ۵","نشانه ۶","نشانه ۷","نشانه ۸","نشانه ۹","نشانه ۱۰"],
+["نگارش فارسی","📝","درس ۱","درس ۲","درس ۳","درس ۴","درس ۵","درس ۶","درس ۷","درس ۸","درس ۹","درس ۱۰","درس ۱۱","درس ۱۲","درس ۱۳","درس ۱۴","درس ۱۵","درس ۱۶"],
+["ریاضی دوست‌داشتنی","➗","فصل ۱","فصل ۲","فصل ۳","فصل ۴","فصل ۵","فصل ۶","فصل ۷","فصل ۸"],
+["ریاضی","🔢","فصل ۱","فصل ۲","فصل ۳","فصل ۴","فصل ۵","فصل ۶","فصل ۷","فصل ۸"],
+["علوم تجربی","🔬","درس ۱","درس ۲","درس ۳","درس ۴","درس ۵","درس ۶","درس ۷","درس ۸","درس ۹","درس ۱۰","درس ۱۱","درس ۱۲","درس ۱۳","درس ۱۴"],
+["آموزش قرآن","📿","درس ۱","درس ۲","درس ۳","درس ۴","درس ۵","درس ۶","درس ۷","درس ۸","درس ۹","درس ۱۰","درس ۱۱","درس ۱۲"],
+["جهان پیرامون","🌍","بخش ۱","بخش ۲","بخش ۳","بخش ۴","بخش ۵","بخش ۶","بخش ۷","بخش ۸"],
+["هنر و خلاقیت","🎨","فعالیت ۱","فعالیت ۲","فعالیت ۳","فعالیت ۴","فعالیت ۵","فعالیت ۶","فعالیت ۷","فعالیت ۸"],
+["حرکت و بازی","⚽","فعالیت ۱","فعالیت ۲","فعالیت ۳","فعالیت ۴","فعالیت ۵","فعالیت ۶","فعالیت ۷","فعالیت ۸"]
+],
+3:["فارسی","نگارش فارسی","ریاضی","علوم تجربی","آموزش قرآن","هدیه‌های آسمان","مطالعات اجتماعی"].map((n,i)=>[n,["📖","✍️","➗","🔬","📿","🌱","🌍"][i],...(i===2?["فصل ۱","فصل ۲","فصل ۳","فصل ۴","فصل ۵","فصل ۶","فصل ۷","فصل ۸"]:i===3?Array.from({length:۱۴},(_,k)=>"درس "+(k+1)):Array.from({length:۱۷},(_,k)=>"درس "+(k+1)))]),
+4:["فارسی","نگارش فارسی","ریاضی","علوم تجربی","آموزش قرآن","هدیه‌های آسمان","مطالعات اجتماعی"].map((n,i)=>[n,["📖","✍️","➗","🔬","📿","🌱","🌍"][i],...(i===2?["فصل ۱","فصل ۲","فصل ۳","فصل ۴","فصل ۵","فصل ۶","فصل ۷","فصل ۸"]:i===3?Array.from({length:۱۳},(_,k)=>"درس "+(k+1)):Array.from({length:۱۷},(_,k)=>"درس "+(k+1)))]),
+5:["فارسی","نگارش فارسی","ریاضی","علوم تجربی","آموزش قرآن","هدیه‌های آسمان","مطالعات اجتماعی"].map((n,i)=>[n,["📖","✍️","➗","🔬","📿","🌱","🌍"][i],...(i===2?["فصل ۱","فصل ۲","فصل ۳","فصل ۴","فصل ۵","فصل ۶","فصل ۷","فصل ۸"]:i===3?Array.from({length:۱۲},(_,k)=>"درس "+(k+1)):Array.from({length:۱۷},(_,k)=>"درس "+(k+1)))])
+};
+const labels={1:"اول",3:"سوم",4:"چهارم",5:"پنجم"};
+function styles(){if(document.getElementById("g135-style"))return;const s=document.createElement("style");s.id="g135-style";s.textContent=".g135{direction:rtl;color:#203b61}.g135-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}.g135-card{display:flex;align-items:center;gap:12px;text-align:right;background:linear-gradient(140deg,#fff,#f1f7ff);color:#24466f;border:1px solid #dce8f6;border-radius:15px;padding:14px;min-height:76px;font:inherit;cursor:pointer}.g135-card .ico{font-size:28px}.g135-card small{display:block;color:#60758e;margin-top:4px}.g135-panel{border:1px solid #dce8f6;border-radius:15px;background:#fff;padding:14px;margin-top:16px}.g135-back{background:#64748b;color:#fff;border:0;border-radius:9px;padding:9px 14px;font:inherit;margin-bottom:12px}.g135-note{background:#fff8e8;border-right:4px solid #e0a52f;border-radius:8px;padding:10px;line-height:1.9}";document.head.appendChild(s)}
+function render(box,grade){styles();const books=gradeData[grade];let currentBook=null;box.innerHTML='<div class="g135"><h2>📚 کتاب‌های پایه '+labels[grade]+'</h2><p class="tipbox">ابتدا کتاب را انتخاب کن؛ سپس فهرست درس‌های آن نمایش داده می‌شود.</p><div class="g135-grid">'+books.map((b,i)=>'<button class="g135-card" data-book="'+i+'"><span class="ico">'+b[1]+'</span><span><b>'+esc(b[0])+'</b><small>'+((b.length-2)+' عنوان آموزشی')+'</small></span></button>').join("")+'</div><div class="g135-panel" id="g135-area"><p>برای دیدن فهرست درس‌ها، یکی از کتاب‌ها را انتخاب کن.</p></div></div>';
+const area=box.querySelector("#g135-area");
+box.querySelectorAll("[data-book]").forEach(btn=>btn.addEventListener("click",()=>{const b=books[Number(btn.dataset.book)];currentBook=b;area.innerHTML='<button class="g135-back" id="g135-books-back">⬅ بازگشت به کتاب‌ها</button><h3>'+b[1]+' '+esc(b[0])+' پایه '+labels[grade]+'</h3><div class="g135-note">فهرست زیر ساختار درس‌های کتاب را نشان می‌دهد. عنوان‌های دقیق درس‌های نسخهٔ چاپی باید با فهرست همان نسخه تطبیق نهایی شوند؛ فعلاً محتوای آموزشی ساخته نشده است.</div><div class="g135-grid">'+b.slice(2).map((l,i)=>'<button class="g135-card" data-lesson="'+i+'"><span>📄</span><span><b>'+esc(l)+'</b><small>ورود به صفحهٔ این '+(l.startsWith("فصل")?"فصل":"درس")+'</small></span></button>').join("")+'</div><div id="g135-lesson"></div>';area.querySelector("#g135-books-back").onclick=()=>{area.innerHTML='<p>برای دیدن فهرست درس‌ها، یکی از کتاب‌ها را انتخاب کن.</p>';box.querySelectorAll("[data-book]").forEach(x=>x.disabled=false)};area.querySelectorAll("[data-lesson]").forEach(x=>x.onclick=()=>{const title=b[Number(x.dataset.lesson)+2];area.querySelector("#g135-lesson").innerHTML='<div class="g135-panel"><button class="g135-back" id="g135-lessons-back">⬅ بازگشت به فهرست درس‌ها</button><h3>'+esc(b[0])+' | '+esc(title)+'</h3><p>صفحهٔ این درس آماده است. محتوای آموزشی، تمرین‌ها و آزمون پس از ورود محتوای تأییدشدهٔ کتاب اضافه می‌شوند.</p></div>';area.querySelector("#g135-lessons-back").onclick=()=>btn.click()});box.querySelectorAll("[data-book]").forEach(x=>x.disabled=x!==btn)}))}
+}
+window.renderGrade135Learning=render;
+})();
