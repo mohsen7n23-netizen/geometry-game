@@ -115,16 +115,59 @@ window.editOnlineExam=async id=>{const x=cache.find(z=>z.id===id),r=await db.fro
 window.toggleOnlineExam=async id=>{const x=cache.find(z=>z.id===id);if(!x)return;const active=x.is_active===false;const r=await db.from("school_exams").update({is_active:active}).eq("id",id);if(r.error){el("exMsg").textContent="تغییر وضعیت انجام نشد: "+r.error.message;return}el("exMsg").textContent=active?"آزمون فعال شد.":"آزمون غیرفعال شد.";loadAdmin()};
 window.deleteOnlineExam=async id=>{if(confirm("آزمون و کارنامه‌های آن حذف شوند؟")){const r=await db.from("school_exams").delete().eq("id",id);el("exMsg").textContent=r.error?"حذف ناموفق بود":"آزمون حذف شد";loadAdmin()}};
 window.loadOnlineExamReports=async()=>{
- const box=el("onlineExamReports");if(!box)return;box.innerHTML="در حال دریافت کارنامه‌های آزمون آنلاین...";
+ const box=el("onlineExamReports");if(!box)return;
+ box.innerHTML="<p>در حال دریافت نتایج آزمون‌ها به تفکیک پایه و پاسخ‌های کامل...</p>";
  try{
-  const r=await db.from("school_exam_submissions").select("id,exam_id,student_name,score,correct_answers,wrong_answers,created_at").order("created_at",{ascending:false});
-  if(r.error)throw r.error;if(!r.data?.length){box.innerHTML="<p>هنوز کارنامه‌ای از آزمون‌های آنلاین ثبت نشده است.</p>";return}
-  const ids=[...new Set(r.data.map(x=>x.exam_id).filter(Boolean))];let titles={};
-  if(ids.length){const q=await db.from("school_exams").select("id,title").in("id",ids);if(q.error)throw q.error;(q.data||[]).forEach(x=>titles[x.id]=x.title)}
-  let html='<div class="online-report-wrap"><table class="online-report-table"><thead><tr><th>نام دانش‌آموز</th><th>عنوان آزمون</th><th>نمره از ۲۰</th><th>درست</th><th>غلط</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody>';
-  for(const x of r.data)html+='<tr><td>'+esc(x.student_name)+'</td><td>'+esc(titles[x.exam_id]||"آزمون")+'</td><td><input id="oes'+x.id+'" type="number" min="0" max="20" value="'+x.score+'" style="width:65px"></td><td>'+x.correct_answers+'</td><td>'+x.wrong_answers+'</td><td>'+new Date(x.created_at).toLocaleString("fa-IR")+'</td><td><button type="button" onclick="updateOnlineExamScore('+x.id+')">ثبت نمره</button> <button type="button" onclick="deleteOnlineExamSubmission('+x.id+')">حذف</button></td></tr>';
-  box.innerHTML=html+'</tbody></table></div>';
- }catch(e){console.error("Online exam reports failed:",e);box.textContent="دریافت کارنامه‌های آزمون آنلاین ناموفق بود: "+(e.message||"خطای پایگاه داده")}
+  const subRes=await db.from("school_exam_submissions")
+   .select("id,exam_id,student_name,answers,score,correct_answers,wrong_answers,manual_grading,manager_grade_type,manager_score,manager_description,created_at")
+   .order("created_at",{ascending:false});
+  if(subRes.error)throw subRes.error;
+  const submissions=subRes.data||[];
+  if(!submissions.length){box.innerHTML="<p>هنوز نتیجه‌ای از آزمون‌های آنلاین ثبت نشده است.</p>";return}
+  const examIds=[...new Set(submissions.map(x=>x.exam_id).filter(Boolean))];
+  const [examRes,keyRes]=await Promise.all([
+   db.from("school_exams").select("id,grade,title,questions").in("id",examIds),
+   db.from("school_exam_keys").select("exam_id,answer_key").in("exam_id",examIds)
+  ]);
+  if(examRes.error)throw examRes.error;
+  if(keyRes.error)throw keyRes.error;
+  const examsById={};(examRes.data||[]).forEach(x=>examsById[String(x.id)]=x);
+  const keysById={};(keyRes.data||[]).forEach(x=>keysById[String(x.exam_id)]=Array.isArray(x.answer_key)?x.answer_key:[]);
+  const gradeNames=["اول","دوم","سوم","چهارم","پنجم","ششم"];
+  let html='<div class="exam-results-groups">';
+  for(let grade=1;grade<=6;grade++){
+   const gradeSubs=submissions.filter(x=>Number(examsById[String(x.exam_id)]?.grade)===grade);
+   const examIdsForGrade=[...new Set(gradeSubs.map(x=>String(x.exam_id)))];
+   html+='<details class="excard" '+(gradeSubs.length?'':'')+'><summary style="cursor:pointer;font-weight:bold;font-size:18px">پایه '+gradeNames[grade-1]+' — '+gradeSubs.length+' نتیجه آزمون</summary>';
+   if(!gradeSubs.length){html+='<p>هنوز نتیجه‌ای برای این پایه ثبت نشده است.</p></details>';continue}
+   for(const examId of examIdsForGrade){
+    const ex=examsById[examId], rows=gradeSubs.filter(x=>String(x.exam_id)===examId), qs=Array.isArray(ex?.questions)?ex.questions:[], key=keysById[examId]||[];
+    html+='<details class="excard"><summary style="cursor:pointer;font-weight:bold">'+esc(ex?.title||"آزمون")+' — '+rows.length+' دانش‌آموز</summary>';
+    for(const x of rows){
+     const ans=Array.isArray(x.answers)?x.answers:[], manual=Array.isArray(x.manual_grading)?x.manual_grading:null;
+     const gradeText=x.manager_grade_type==="descriptive"?(x.manager_description||"ثبت نشده"):(x.manager_score!==null&&x.manager_score!==undefined?x.manager_score+" از ۲۰":"ثبت نشده");
+     html+='<details class="excard"><summary style="cursor:pointer">'+esc(x.student_name)+' | نمره خودکار: '+esc(x.score??"—")+'/۲۰ | نمره نهایی مدیر: '+esc(gradeText)+' | '+new Date(x.created_at).toLocaleString("fa-IR")+'</summary>';
+     html+='<p>پاسخ دانش‌آموز، متن کامل هر سؤال، پاسخ‌نامه و وضعیت تصحیح در ادامه آمده است.</p>';
+     html+='<section class="excard"><h4>نمره نهایی مدیر</h4><label>نوع نمره<select id="mgt_'+x.id+'" class="exfield" onchange="toggleManagerGradeFields('+x.id+')"><option value="numeric" '+(x.manager_grade_type!=="descriptive"?'selected':'')+'>کمی از ۲۰</option><option value="descriptive" '+(x.manager_grade_type==="descriptive"?'selected':'')+'>توصیفی</option></select></label><div id="mgnbox_'+x.id+'" '+(x.manager_grade_type==="descriptive"?'style="display:none"':'')+'><label>نمره عددی<input id="mgn_'+x.id+'" class="exfield" type="number" min="0" max="20" step="0.25" value="'+(x.manager_score??'')+'" placeholder="مثلاً ۱۸"></label></div><div id="mgdbox_'+x.id+'" '+(x.manager_grade_type==="descriptive"?'':'style="display:none"')+'><label>ارزشیابی توصیفی<select id="mgd_'+x.id+'" class="exfield"><option value="">انتخاب کنید</option>'+['خیلی خوب','خوب','قابل قبول','نیازمند تلاش بیشتر'].map(v=>'<option value="'+v+'" '+(x.manager_description===v?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div><button type="button" class="exbtn" onclick="saveManagerExamGrade('+x.id+')">ثبت نمره نهایی مدیر</button><p id="mgrmsg_'+x.id+'"></p></section>';
+     html+='<div class="online-report-wrap"><table class="online-report-table"><thead><tr><th>شماره و متن کامل سؤال و گزینه‌ها</th><th>پاسخ دانش‌آموز</th><th>پاسخ صحیح</th><th>تصحیح مدیر</th></tr></thead><tbody>';
+     for(let i=0;i<qs.length;i++){
+      const q=qs[i]||{},opts=Array.isArray(q.options)?q.options:[],ai=Number.isInteger(ans[i])?ans[i]:null,ki=Number.isInteger(key[i])?key[i]:null;
+      const student=ai!==null?opts[ai]:"بدون پاسخ",correct=ki!==null?opts[ki]:"نامشخص";
+      const isCorrect=manual&&typeof manual[i]==="boolean"?manual[i]:(ai!==null&&ki!==null&&ai===ki);
+      html+='<tr><td style="min-width:220px;text-align:right"><b>'+(i+1)+'. '+esc(q.question||"متن سؤال موجود نیست")+'</b><br><small>'+opts.map((o,j)=>String.fromCharCode(65+j)+') '+esc(o)).join('<br>')+'</small></td><td>'+esc(student)+'</td><td>'+esc(correct)+'</td><td><select id="mg_'+x.id+'_'+i+'" class="exfield" style="min-width:100px"><option value="true" '+(isCorrect?'selected':'')+'>درست</option><option value="false" '+(!isCorrect?'selected':'')+'>غلط</option></select></td></tr>';
+     }
+     html+='</tbody></table></div><p id="mgmsg_'+x.id+'"></p><button type="button" class="exbtn" onclick="saveManualExamCorrection('+x.id+','+qs.length+')">ذخیره تصحیح همه سؤال‌ها و محاسبه نمره از ۲۰</button></details>';
+    }
+    html+='</details>';
+   }
+   html+='</details>';
+  }
+  html+='</div>';
+  box.innerHTML=html;
+ }catch(e){
+  console.error("Online exam results and detailed grading failed:",e);
+  box.innerHTML='<p style="color:#b42318">دریافت نتایج آزمون‌ها ناموفق بود: '+esc(e.message||"خطای پایگاه داده")+'</p><p>این پیام خطا مشخص می‌کند کدام دسترسی یا ستون دیتابیس مانع نمایش شده است.</p>';
+ }
 };
 window.updateOnlineExamScore=async id=>{const score=Number(el("oes"+id)?.value);if(!Number.isInteger(score)||score<0||score>20){alert("نمره باید بین صفر تا ۲۰ باشد.");return}const {error}=await db.from("school_exam_submissions").update({score}).eq("id",id);alert(error?"ثبت نمره ناموفق بود: "+error.message:"نمره کارنامه آزمون ثبت شد.");window.loadOnlineExamReports()};
 window.deleteOnlineExamSubmission=async id=>{if(!confirm("این کارنامه آزمون حذف شود؟"))return;const {error}=await db.from("school_exam_submissions").delete().eq("id",id);alert(error?"حذف کارنامه ناموفق بود: "+error.message:"کارنامه آزمون حذف شد.");window.loadOnlineExamReports()};
