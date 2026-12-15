@@ -116,7 +116,8 @@ window.toggleOnlineExam=async id=>{const x=cache.find(z=>z.id===id);if(!x)return
 window.deleteOnlineExam=async id=>{if(confirm("آزمون و کارنامه‌های آن حذف شوند؟")){const r=await db.from("school_exams").delete().eq("id",id);el("exMsg").textContent=r.error?"حذف ناموفق بود":"آزمون حذف شد";loadAdmin()}};
 window.loadOnlineExamReports=async()=>{
  const box=el("onlineExamReports");if(!box)return;
- box.innerHTML="<p>در حال دریافت نتایج آزمون‌ها به تفکیک پایه و پاسخ‌های کامل...</p>";
+ if(!el("examGradeFolderStyles")){const st=document.createElement("style");st.id="examGradeFolderStyles";st.textContent=".exam-grade-folder{border:1px solid #bfd2eb!important;border-radius:16px!important;margin:13px 0!important;padding:0!important;overflow:hidden;background:#f8fbff!important;box-shadow:0 4px 13px #244a7710}.exam-grade-folder>summary{list-style:none;display:flex;align-items:center;gap:12px;padding:15px 13px;cursor:pointer;background:linear-gradient(110deg,#eaf3ff,#f7faff);color:#214878;font-weight:800;font-size:18px}.exam-grade-folder>summary::-webkit-details-marker{display:none}.exam-grade-folder>summary:before{content:'📁';font-size:27px}.exam-grade-folder[open]>summary:before{content:'📂'}.exam-grade-count{margin-right:auto;background:#d7e9ff;color:#24558d;border-radius:20px;padding:3px 10px;font-size:13px;white-space:nowrap}.exam-grade-content{padding:9px}.exam-grade-content>.excard{margin:9px 0!important}.exam-grade-content>p{padding:8px 12px;color:#64748b}";document.head.appendChild(st)}
+ box.innerHTML="<p>در حال دریافت نتایج آزمون‌ها به تفکیک پوشه‌های پایه...</p>";
  try{
   const subRes=await db.from("school_exam_submissions")
    .select("id,exam_id,student_name,answers,score,correct_answers,wrong_answers,manual_grading,manager_grade_type,manager_score,manager_description,created_at")
@@ -138,8 +139,8 @@ window.loadOnlineExamReports=async()=>{
   for(let grade=1;grade<=6;grade++){
    const gradeSubs=submissions.filter(x=>Number(examsById[String(x.exam_id)]?.grade)===grade);
    const examIdsForGrade=[...new Set(gradeSubs.map(x=>String(x.exam_id)))];
-   html+='<details class="excard" '+(gradeSubs.length?'':'')+'><summary style="cursor:pointer;font-weight:bold;font-size:18px">پایه '+gradeNames[grade-1]+' — '+gradeSubs.length+' نتیجه آزمون</summary>';
-   if(!gradeSubs.length){html+='<p>هنوز نتیجه‌ای برای این پایه ثبت نشده است.</p></details>';continue}
+   html+='<details class="exam-grade-folder"><summary>پوشه پایه '+gradeNames[grade-1]+'<span class="exam-grade-count">'+gradeSubs.length+' نتیجه آزمون</span></summary><div class="exam-grade-content">';
+   if(!gradeSubs.length){html+='<p>هنوز نتیجه‌ای برای این پایه ثبت نشده است.</p></div></details>';continue}
    for(const examId of examIdsForGrade){
     const ex=examsById[examId], rows=gradeSubs.filter(x=>String(x.exam_id)===examId), qs=Array.isArray(ex?.questions)?ex.questions:[], key=keysById[examId]||[];
     html+='<details class="excard"><summary style="cursor:pointer;font-weight:bold">'+esc(ex?.title||"آزمون")+' — '+rows.length+' دانش‌آموز</summary>';
@@ -160,7 +161,7 @@ window.loadOnlineExamReports=async()=>{
     }
     html+='</details>';
    }
-   html+='</details>';
+   html+='</div></details>';
   }
   html+='</div>';
   box.innerHTML=html;
