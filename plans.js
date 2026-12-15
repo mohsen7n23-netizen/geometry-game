@@ -1,7 +1,7 @@
 (function(){
 const $=id=>document.getElementById(id),esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const types=[["daily","📘","طرح درس روزانه"],["monthly","🗓️","طرح درس ماهانه"],["yearly","🏫","طرح درس سالانه"]];
-const subjects={2:["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی"],6:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","کار و فناوری","هنر","تربیت بدنی"]};
+const commonSubjects=["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی","سایر کتاب‌ها"];const subjects={1:["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هنر","تربیت بدنی","سایر کتاب‌ها"],2:["فارسی","نگارش","ریاضی","علوم تجربی","قرآن","هدیه‌های آسمان","هنر","تربیت بدنی","سایر کتاب‌ها"],3:commonSubjects,4:commonSubjects,5:commonSubjects,6:["فارسی","نگارش","ریاضی","علوم تجربی","مطالعات اجتماعی","قرآن","هدیه‌های آسمان","کار و فناوری","هنر","تربیت بدنی","سایر کتاب‌ها"]};
 let plans=[],editing=null;
  const PLAN_ACCESS_KEY="school_plan_access_v1";
  const DEFAULT_PLAN_PASSWORD_HASH="e04a9ecbe62152810b0b59e179ff3de5ef03003de4ba52b6dd466cf083640257";
@@ -31,7 +31,7 @@ function setup(){
  const grid=document.querySelector("#portalMenu .portalGrid");
  if(grid&&!$("plansMenu")){const b=document.createElement("button");b.id="plansMenu";b.innerHTML='<span class="menu-icon">🧑‍🏫</span>طرح درس‌ها';b.onclick=()=>openSection("plans");const games=grid.querySelector('button[onclick*="games"]');if(games)grid.insertBefore(b,games);else grid.appendChild(b)}
  const teacher=$("teacherData");
- if(teacher&&!$("planAdmin")){const s=document.createElement("section");s.id="planAdmin";s.innerHTML='<hr><h3>📚 مدیریت طرح درس‌ها</h3><p>طرح درس روزانه، ماهانه یا سالانه را برای پایه و درس موردنظر ثبت و منتشر کن.</p><select id="paGrade" class="pa-field"><option value="2">پایه دوم</option><option value="6">پایه ششم</option></select><select id="paType" class="pa-field"><option value="daily">طرح درس روزانه</option><option value="monthly">طرح درس ماهانه</option><option value="yearly">طرح درس سالانه</option></select><select id="paSubject" class="pa-field"></select><input id="paTitle" class="pa-field" placeholder="عنوان طرح درس"><input id="paYear" class="pa-field" placeholder="سال تحصیلی؛ مثال ۱۴۰۵-۱۴۰۶"><input id="paDate" class="pa-field" placeholder="تاریخ یا ماه اجرا (اختیاری)"><textarea id="paContent" class="pa-field" rows="9" placeholder="متن کامل طرح درس را اینجا بنویس..."></textarea><button id="paSave" class="pa-btn">انتشار طرح درس</button> <button id="paCancel" class="pa-btn" style="display:none;background:#64748b">لغو ویرایش</button><p id="paMsg"></p><h4>طرح درس‌های منتشرشده</h4><button class="pa-btn" id="paRefresh">به‌روزرسانی فهرست</button><div id="paList"></div>';teacher.appendChild(s);
+ if(teacher&&!$("planAdmin")){const s=document.createElement("section");s.id="planAdmin";s.innerHTML='<hr><h3>📚 مدیریت طرح درس‌ها</h3><p>طرح درس روزانه، ماهانه یا سالانه را برای پایه و درس موردنظر ثبت و منتشر کن.</p><select id="paGrade" class="pa-field"><option value="1">پایه اول</option><option value="2">پایه دوم</option><option value="3">پایه سوم</option><option value="4">پایه چهارم</option><option value="5">پایه پنجم</option><option value="6">پایه ششم</option></select><select id="paType" class="pa-field"><option value="daily">طرح درس روزانه</option><option value="monthly">طرح درس ماهانه</option><option value="yearly">طرح درس سالانه</option></select><select id="paSubject" class="pa-field"></select><input id="paTitle" class="pa-field" placeholder="عنوان طرح درس"><input id="paYear" class="pa-field" placeholder="سال تحصیلی؛ مثال ۱۴۰۵-۱۴۰۶"><input id="paDate" class="pa-field" placeholder="تاریخ یا ماه اجرا (اختیاری)"><textarea id="paContent" class="pa-field" rows="9" placeholder="متن کامل طرح درس را اینجا بنویس..."></textarea><button id="paSave" class="pa-btn">انتشار طرح درس</button> <button id="paCancel" class="pa-btn" style="display:none;background:#64748b">لغو ویرایش</button><p id="paMsg"></p><h4>طرح درس‌های منتشرشده</h4><button class="pa-btn" id="paRefresh">به‌روزرسانی فهرست</button><div id="paList"></div>';teacher.appendChild(s);
  const ready=document.createElement("section");ready.id="planJsonPublisher";ready.innerHTML='<hr><h3>⚡ انتشار مستقیم طرح درس با کد آماده</h3><p>کد JSON طرح درس را وارد کن؛ با زدن دکمه انتشار، مستقیم در بخش دانش‌آموزان پایه انتخاب‌شده ثبت می‌شود.</p><textarea id="paJsonCode" dir="ltr" spellcheck="false" rows="12" class="pa-field" placeholder="{&quot;grade&quot;:2,&quot;plan_type&quot;:&quot;daily&quot;,&quot;subject&quot;:&quot;فارسی&quot;,&quot;title&quot;:&quot;عنوان طرح درس&quot;,&quot;school_year&quot;:&quot;۱۴۰۵&quot;,&quot;plan_date&quot;:&quot;&quot;,&quot;content&quot;:&quot;متن کامل طرح درس&quot;}"></textarea><button type="button" class="pa-btn" id="paJsonPublish">انتشار مستقیم کد آماده</button><p id="paJsonMsg" aria-live="polite"></p>';
  teacher.appendChild(ready);
  const passBox=document.createElement("section");passBox.id="planPasswordManager";passBox.innerHTML='<hr><h3>🔑 تغییر رمز ورود به طرح درس‌ها</h3><p>رمز فعلی را می‌توانی با رمز جدید جایگزین کنی. این رمز فقط برای ورود دانش‌آموزان به بخش طرح درس‌هاست.</p><input id="newPlanPassword" class="pa-field" type="password" autocomplete="new-password" placeholder="رمز جدید (حداقل ۴ نویسه)"><input id="confirmPlanPassword" class="pa-field" type="password" autocomplete="new-password" placeholder="تکرار رمز جدید"><button type="button" class="pa-btn" id="savePlanPassword">ثبت رمز جدید</button><p id="planPasswordSaveMsg" role="status"></p>';
@@ -80,7 +80,7 @@ async function publishPlanJson(){
   const school_year=String(p.school_year||p.year||"۱۴۰۵").trim();
   const plan_date=String(p.plan_date||p.date||"").trim();
   const content=String(p.content||p.text||"").trim();
-  if(![2,6].includes(grade)||!["daily","monthly","yearly"].includes(plan_type)||!subject||!title||!content){
+  if(!(grade>=1&&grade<=6)||!["daily","monthly","yearly"].includes(plan_type)||!subject||!title||!content){
    msg.textContent="اطلاعات طرح شماره "+(i+1)+" ناقص یا نامعتبر است. پایه (۲ یا ۶)، نوع طرح، درس، عنوان و content را بررسی کن.";return
   }
   rows.push({grade,plan_type,subject,title,school_year,plan_date,content});
@@ -94,7 +94,7 @@ async function publishPlanJson(){
  }catch(e){msg.textContent="انتشار انجام نشد: "+(e.message||"خطای نامشخص")}
  finally{btn.disabled=false;btn.textContent="انتشار مستقیم کد آماده"}
 }
-function fillSubjects(){const g=Number($("paGrade").value);$("paSubject").innerHTML=subjects[g].map(x=>'<option>'+esc(x)+'</option>').join("")}
+function fillSubjects(){const g=Number($("paGrade").value);$("paSubject").innerHTML=(subjects[g]||commonSubjects).map(x=>'<option>'+esc(x)+'</option>').join("")}
 async function savePlan(){
  const msg=$("paMsg");if(typeof db==="undefined"||!db){msg.textContent="اتصال پایگاه داده برقرار نیست.";return}
  const row={grade:Number($("paGrade").value),plan_type:$("paType").value,subject:$("paSubject").value,title:$("paTitle").value.trim(),school_year:$("paYear").value.trim(),plan_date:$("paDate").value.trim(),content:$("paContent").value.trim()};
@@ -116,7 +116,7 @@ async function loadAdminPlans(){
   return da-dbb;
  });
  if(!plans.length){box.textContent="هنوز طرح درسی منتشر نشده است.";return}
- const grades=[{id:2,label:"پایه دوم"},{id:6,label:"پایه ششم"}];
+ const grades=[1,2,3,4,5,6].map(id=>({id,label:"پایه "+["اول","دوم","سوم","چهارم","پنجم","ششم"][id-1]}));
  const typeOrder=["daily","monthly","yearly"];
  const renderCard=p=>'<article class="pa-admin-card"><h4>'+esc(p.title||"بدون عنوان")+'</h4><small>'+esc(p.school_year||"")+' '+esc(p.plan_date||"")+'</small><p>'+esc(String(p.content||"").slice(0,180))+(String(p.content||"").length>180?"…":"")+'</p><button class="pa-btn" onclick="editSchoolPlan('+Number(p.id)+')">ویرایش</button> <button class="pa-btn" style="background:#b45353" onclick="deleteSchoolPlan('+Number(p.id)+')">حذف</button></article>';
  box.innerHTML='<p class="muted">تعداد کل طرح‌های منتشرشده: '+plans.length+'</p>'+grades.map(g=>{
