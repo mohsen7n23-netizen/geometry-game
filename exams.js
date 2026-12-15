@@ -95,7 +95,21 @@ async function save(){
  }catch(e){console.error("Exam publish failed:",e);say("خطا هنگام انتشار: "+(e?.message||String(e)))}
 }
 function reset(){edit=null;if(el("exTitle"))el("exTitle").value="";if(el("exPassword")){el("exPassword").value="";el("exPassword").placeholder="رمز دلخواه (حداقل ۴ نویسه)";}if(el("exPasswordPanel"))el("exPasswordPanel").style.display="none";if(el("exPasswordToggle"))el("exPasswordToggle").textContent="🔐 تنظیم رمز ورود آزمون";if(el("exDate")){el("exDate").value="";el("exDate").dispatchEvent(new Event("change"));}if(el("exTime"))el("exTime").value="08:00";if(el("exDuration"))el("exDuration").value="30";if(el("exActive"))el("exActive").value="true";if(el("exCode"))el("exCode").value="";if(el("exSave"))el("exSave").textContent="انتشار آزمون";if(el("exCancel"))el("exCancel").style.display="none"}
-async function loadAdmin(){if(!db||!el("exList"))return;const r=await db.from("school_exams").select("id,grade,title,exam_date,exam_time,duration_minutes,is_active,questions").order("exam_date",{ascending:false});if(r.error){el("exList").textContent="SQL آزمون را در Supabase اجرا کن.";return}cache=r.data||[];el("exList").innerHTML="<h4>آزمون‌های منتشرشده</h4>"+(cache.length?cache.map(x=>'<article class="excard"><b>پایه '+(["اول","دوم","سوم","چهارم","پنجم","ششم"][Number(x.grade)-1])+' | '+esc(x.title)+'</b><p>'+new Date(x.exam_date+"T12:00:00").toLocaleDateString("fa-IR")+' · ساعت '+(x.exam_time||'08:00')+' · مدت '+(x.duration_minutes||30)+' دقیقه · '+x.questions.length+' سؤال · وضعیت: '+(x.is_active===false?"غیرفعال":"فعال")+'</p><button onclick="toggleOnlineExam('+x.id+')">تغییر وضعیت</button> <button onclick="editOnlineExam('+x.id+')">ویرایش</button> <button onclick="deleteOnlineExam('+x.id+')">حذف</button> <button onclick="showExamReports('+x.id+')">کارنامه‌ها</button></article>').join(""):"هنوز آزمونی ثبت نشده است.")}
+async function loadAdmin(){
+ if(!db||!el("exList"))return;
+ const r=await db.from("school_exams").select("id,grade,title,exam_date,exam_time,duration_minutes,is_active,questions").order("exam_date",{ascending:false});
+ if(r.error){el("exList").textContent="دریافت آزمون‌های منتشرشده ناموفق بود: "+r.error.message;return}
+ cache=r.data||[];
+ const grades=["اول","دوم","سوم","چهارم","پنجم","ششم"];
+ let html="<h4>آزمون‌های منتشرشده به تفکیک پایه</h4>";
+ for(let g=1;g<=6;g++){
+  const items=cache.filter(x=>Number(x.grade)===g);
+  html+='<details class="excard" '+(items.length?'':'')+'><summary style="cursor:pointer;font-weight:bold">پایه '+grades[g-1]+' ('+items.length+' آزمون)</summary>';
+  html+=items.length?items.map(x=>'<article class="excard"><b>'+esc(x.title)+'</b><p>'+new Date(x.exam_date+"T12:00:00").toLocaleDateString("fa-IR")+' · ساعت '+(x.exam_time||'08:00')+' · مدت '+(x.duration_minutes||30)+' دقیقه · '+(x.questions||[]).length+' سؤال · وضعیت: '+(x.is_active===false?"غیرفعال":"فعال")+'</p><button onclick="toggleOnlineExam('+x.id+')">تغییر وضعیت</button> <button onclick="editOnlineExam('+x.id+')">ویرایش</button> <button onclick="deleteOnlineExam('+x.id+')">حذف</button> <button onclick="showExamReports('+x.id+')">پاسخ‌ها و تصحیح</button></article>').join(""):"<p>برای این پایه آزمونی منتشر نشده است.</p>";
+  html+="</details>";
+ }
+ el("exList").innerHTML=html;
+}
 window.editOnlineExam=async id=>{const x=cache.find(z=>z.id===id),r=await db.from("school_exam_keys").select("answer_key").eq("exam_id",id).single();if(r.error){el("exMsg").textContent="دریافت پاسخ‌نامه ناموفق بود.";return}edit=id;el("exPasswordPanel").style.display="block";el("exPasswordToggle").textContent="🔒 بستن تنظیم رمز";el("exPassword").value="";el("exPassword").placeholder="برای حفظ رمز قبلی خالی بگذار؛ برای تغییر رمز، رمز جدید وارد کن";el("exGrade").value=x.grade;el("exTitle").value=x.title;el("exDate").value=x.exam_date;el("exDate").dispatchEvent(new Event("change"));el("exTime").value=x.exam_time||"08:00";el("exDuration").value=String(x.duration_minutes||30);el("exActive").value=x.is_active===false?"false":"true";el("exCode").value=JSON.stringify({version:1,questions:x.questions.map((q,i)=>({question:q.question,options:q.options,answer:r.data.answer_key[i]}))},null,2);el("exSave").textContent="ذخیره ویرایش";el("exCancel").style.display="inline-block"};
 window.toggleOnlineExam=async id=>{const x=cache.find(z=>z.id===id);if(!x)return;const active=x.is_active===false;const r=await db.from("school_exams").update({is_active:active}).eq("id",id);if(r.error){el("exMsg").textContent="تغییر وضعیت انجام نشد: "+r.error.message;return}el("exMsg").textContent=active?"آزمون فعال شد.":"آزمون غیرفعال شد.";loadAdmin()};
 window.deleteOnlineExam=async id=>{if(confirm("آزمون و کارنامه‌های آن حذف شوند؟")){const r=await db.from("school_exams").delete().eq("id",id);el("exMsg").textContent=r.error?"حذف ناموفق بود":"آزمون حذف شد";loadAdmin()}};
@@ -113,7 +127,44 @@ window.loadOnlineExamReports=async()=>{
 };
 window.updateOnlineExamScore=async id=>{const score=Number(el("oes"+id)?.value);if(!Number.isInteger(score)||score<0||score>20){alert("نمره باید بین صفر تا ۲۰ باشد.");return}const {error}=await db.from("school_exam_submissions").update({score}).eq("id",id);alert(error?"ثبت نمره ناموفق بود: "+error.message:"نمره کارنامه آزمون ثبت شد.");window.loadOnlineExamReports()};
 window.deleteOnlineExamSubmission=async id=>{if(!confirm("این کارنامه آزمون حذف شود؟"))return;const {error}=await db.from("school_exam_submissions").delete().eq("id",id);alert(error?"حذف کارنامه ناموفق بود: "+error.message:"کارنامه آزمون حذف شد.");window.loadOnlineExamReports()};
-window.showExamReports=async id=>{const b=el("exReports"),r=await db.from("school_exam_submissions").select("id,student_name,score,correct_answers,wrong_answers").eq("exam_id",id).order("created_at",{ascending:false});if(r.error){b.textContent="دریافت کارنامه ناموفق بود.";return}b.innerHTML="<h4>کارنامه‌ها</h4>"+(r.data.length?'<table style="width:100%;text-align:center"><tr><th>نام</th><th>نمره</th><th>درست</th><th>غلط</th><th>عملیات</th></tr>'+r.data.map(x=>'<tr><td>'+esc(x.student_name)+'</td><td><input id="es'+x.id+'" type="number" min="0" max="20" value="'+x.score+'" style="width:55px"></td><td>'+x.correct_answers+'</td><td>'+x.wrong_answers+'</td><td><button onclick="updateExamScore('+x.id+')">ثبت نمره</button> <button onclick="deleteExamReport('+x.id+')">حذف</button></td></tr>').join("")+'</table>':"هنوز کارنامه‌ای نیست.")};
+window.showExamReports=async id=>{
+ const b=el("exReports");if(!b)return;
+ b.innerHTML="<p>در حال دریافت پاسخ‌های دانش‌آموزان و کلید آزمون...</p>";
+ try{
+  const [examRes,keyRes,subRes]=await Promise.all([
+   db.from("school_exams").select("id,title,grade,questions").eq("id",id).single(),
+   db.from("school_exam_keys").select("answer_key").eq("exam_id",id).single(),
+   db.from("school_exam_submissions").select("id,student_name,answers,score,correct_answers,wrong_answers,manual_grading,created_at").eq("exam_id",id).order("created_at",{ascending:false})
+  ]);
+  if(examRes.error)throw examRes.error;if(keyRes.error)throw keyRes.error;if(subRes.error)throw subRes.error;
+  const ex=examRes.data, key=keyRes.data.answer_key||[], qs=ex.questions||[], rows=subRes.data||[];
+  if(!rows.length){b.innerHTML="<h4>پاسخ‌های آزمون: "+esc(ex.title)+"</h4><p>هنوز دانش‌آموزی در این آزمون شرکت نکرده است.</p>";return}
+  let html='<h4>پاسخ‌ها و تصحیح آزمون: '+esc(ex.title)+' | پایه '+(["اول","دوم","سوم","چهارم","پنجم","ششم"][Number(ex.grade)-1])+'</h4>';
+  for(const x of rows){
+   const ans=Array.isArray(x.answers)?x.answers:[];
+   const manual=Array.isArray(x.manual_grading)?x.manual_grading:null;
+   html+='<details class="excard"><summary style="cursor:pointer;font-weight:bold">'+esc(x.student_name)+' | نمره فعلی: '+x.score+'/20 | '+new Date(x.created_at).toLocaleString("fa-IR")+'</summary>';
+   html+='<p>برای هر سؤال، وضعیت پاسخ را بررسی و در صورت نیاز دستی اصلاح کن. نمره از ۲۰ پس از ذخیره دوباره محاسبه می‌شود.</p><div class="online-report-wrap"><table class="online-report-table"><thead><tr><th>سؤال</th><th>پاسخ دانش‌آموز</th><th>پاسخ‌نامه</th><th>تصحیح مدیر</th></tr></thead><tbody>';
+   for(let i=0;i<qs.length;i++){
+    const q=qs[i]||{}, opts=Array.isArray(q.options)?q.options:[], ai=Number.isInteger(ans[i])?ans[i]:null, ki=Number.isInteger(Number(key[i]))?Number(key[i]):null;
+    const student=ai!==null?opts[ai]:"بدون پاسخ", correct=ki!==null?opts[ki]:"نامشخص";
+    const isCorrect=manual&&typeof manual[i]==="boolean"?manual[i]:(ai!==null&&ki!==null&&ai===ki);
+    html+='<tr><td style="min-width:190px;text-align:right"><b>'+(i+1)+'. '+esc(q.question)+'</b><br><small>'+opts.map((o,j)=>String.fromCharCode(65+j)+') '+esc(o)).join(' | ')+'</small></td><td>'+esc(student)+'</td><td>'+esc(correct)+'</td><td><select id="mg_'+x.id+'_'+i+'" class="exfield" style="min-width:95px"><option value="true" '+(isCorrect?'selected':'')+'>درست</option><option value="false" '+(!isCorrect?'selected':'')+'>غلط</option></select></td></tr>';
+   }
+   html+='</tbody></table></div><p id="mgmsg_'+x.id+'"></p><button type="button" class="exbtn" onclick="saveManualExamCorrection('+x.id+','+qs.length+')">ذخیره تصحیح و محاسبه نمره</button> <button type="button" onclick="showExamReports('+id+')">تازه‌سازی پاسخ‌ها</button></details>';
+  }
+  b.innerHTML=html;
+ }catch(e){console.error("Detailed exam reports failed:",e);b.textContent="دریافت پاسخ‌ها ناموفق بود: "+(e.message||"خطای پایگاه داده")+"؛ مطمئن شو فایل SQL قابلیت تصحیح دستی اجرا شده باشد."}
+};
+window.saveManualExamCorrection=async(submissionId,count)=>{
+ const marks=[];
+ for(let i=0;i<count;i++){const v=el("mg_"+submissionId+"_"+i);if(!v){alert("کنترل تصحیح سؤال "+(i+1)+" پیدا نشد.");return}marks.push(v.value==="true")}
+ const correct=marks.filter(Boolean).length,wrong=count-correct,score=count?Math.round(correct/count*20):0;
+ const msg=el("mgmsg_"+submissionId);if(msg)msg.textContent="در حال ذخیره تصحیح...";
+ const {error}=await db.from("school_exam_submissions").update({manual_grading:marks,score,correct_answers:correct,wrong_answers:wrong}).eq("id",submissionId);
+ if(msg)msg.textContent=error?"ذخیره ناموفق بود: "+error.message:"تصحیح ذخیره شد؛ نمره جدید: "+score+" از ۲۰.";
+ if(!error)await window.loadOnlineExamReports?.();
+};
 window.updateExamScore=async id=>{const n=Number(el("es"+id).value);if(!Number.isInteger(n)||n<0||n>20){alert("نمره باید بین صفر تا ۲۰ باشد");return}const r=await db.from("school_exam_submissions").update({score:n}).eq("id",id);alert(r.error?"ویرایش ناموفق بود":"نمره ویرایش شد")};
 window.deleteExamReport=async id=>{if(confirm("این کارنامه حذف شود؟")){const r=await db.from("school_exam_submissions").delete().eq("id",id);alert(r.error?"حذف ناموفق بود":"کارنامه حذف شد")}};
 async function listStudent(box){
