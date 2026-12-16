@@ -73,18 +73,65 @@ async function printStudentReportForManager(id){
  const student=roster.find(x=>x.id===id);if(!student)return;
  const button=document.querySelector("[data-print-student-report='"+id+"']");
  if(button){button.disabled=true;button.textContent="در حال آماده‌سازی...";}
+ let frame=null,oldHTML=null;
  try{
   const q=await dbx().from("school_student_assessments").select("*").eq("student_id",id);
   if(q.error)throw q.error;
   if(!q.data?.length){alert("برای این دانش‌آموز هنوز کارنامه‌ای صادر نشده است.");return;}
   const box=$("portalContent");if(!box)throw new Error("بخش چاپ کارنامه پیدا نشد.");
-  const previousHTML=box.innerHTML,previousClass=box.className,previousHidden=box.hidden;
+  oldHTML=box.innerHTML;
   renderReport({...student,assessments:q.data});
-  const restore=()=>{box.innerHTML=previousHTML;box.className=previousClass;box.hidden=previousHidden;};
-  window.addEventListener("afterprint",restore,{once:true});
-  window.print();
- }catch(error){alert("آماده‌سازی چاپ کارنامه ناموفق بود: "+(error?.message||error));}
- finally{if(button){button.disabled=false;button.textContent="🖨️ چاپ کارنامه";}}
+  const pages=[...box.querySelectorAll(".sr-report-page")].map(x=>x.cloneNode(true));
+  box.innerHTML=oldHTML;oldHTML=null;
+  if(!pages.length)throw new Error("محتوای کارنامه برای چاپ ساخته نشد.");
+  frame=document.createElement("iframe");
+  frame.title="چاپ کارنامه دانش‌آموز";
+  frame.style.cssText="position:fixed;left:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  document.body.appendChild(frame);
+  const baseCss=document.getElementById("studentReportsCss")?.textContent||"";
+  const printCss=`
+   @page{size:A4 portrait;margin:5mm}
+   html,body{margin:0!important;padding:0!important;width:100%!important;background:#fff!important;color:#172b42!important;font-family:Tahoma,Arial,sans-serif}
+   #portalContent{display:block!important;width:100%!important;margin:0!important;padding:0!important}
+   .sr-report-page{display:block!important;box-sizing:border-box!important;width:100%!important;height:287mm!important;max-height:287mm!important;overflow:hidden!important;margin:0!important;padding:3mm!important;border:1px solid #8aa3bf!important;border-radius:0!important;box-shadow:none!important;break-after:page!important;page-break-after:always!important;break-inside:avoid!important;page-break-inside:avoid!important}
+   .sr-report-page:last-child{break-after:auto!important;page-break-after:auto!important}
+   .sr-report-page *{box-sizing:border-box}
+   .sr-report-page .sr-school-head{padding:3px!important;margin:0 0 3px!important}
+   .sr-report-page .sr-school-head h2{font-size:16px!important;margin:2px 0!important}
+   .sr-report-page .sr-ministry{font-size:13px!important}
+   .sr-report-page .sr-school-sub{font-size:10px!important}
+   .sr-report-page .sr-report-caption{font-size:11px!important}
+   .sr-report-page .sr-issue-top{font-size:9px!important;margin:2px 0!important}
+   .sr-report-page .sr-student-meta{gap:2px!important;margin:3px 0!important}
+   .sr-report-page .sr-student-meta span{padding:3px!important;font-size:9px!important}
+   .sr-report-page .sr-term-title{font-size:12px!important;margin:3px 0!important}
+   .sr-report-page .sr-grade-table{margin-top:3px!important}
+   .sr-report-page .sr-grade-table th,.sr-report-page .sr-grade-table td{font-size:8px!important;padding:2px 3px!important;line-height:1.05!important}
+   .sr-report-page .sr-signature{margin-top:5px!important;padding-top:3px!important;gap:3px!important}
+   .sr-report-page .sr-signature div{font-size:8px!important}
+   .sr-report-page .sr-stamp{width:58px!important;height:46px!important;max-width:58px!important}
+   .sr-report-page .sr-stamp-label{font-size:7px!important}
+   .sr-report-page .sr-screen-actions{display:none!important}
+   .sr-report-page .sr-print-date{display:none!important}
+   `;
+  const doc=frame.contentDocument;
+  doc.open();
+  doc.write("<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><title>چاپ کارنامه</title><style>"+baseCss+"\n"+printCss+"</style></head><body><main id='portalContent'></main></body></html>");
+  doc.close();
+  const target=doc.getElementById("portalContent");
+  pages.forEach(page=>{page.querySelectorAll(".sr-screen-actions").forEach(x=>x.remove());target.appendChild(page)});
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const win=frame.contentWindow;
+  const cleanup=()=>{if(frame?.parentNode)frame.parentNode.removeChild(frame);frame=null};
+  win.addEventListener("afterprint",cleanup,{once:true});
+  win.focus();
+  win.print();
+  setTimeout(cleanup,90000);
+ }catch(error){
+  if(oldHTML!==null){const box=$("portalContent");if(box)box.innerHTML=oldHTML;}
+  if(frame?.parentNode)frame.parentNode.removeChild(frame);
+  alert("آماده‌سازی چاپ کارنامه ناموفق بود: "+(error?.message||error));
+ }finally{if(button){button.disabled=false;button.textContent="🖨️ چاپ کارنامه";}}
 }
 function passwordEditor(id){const s=roster.find(x=>x.id===id);if(!s)return;const box=$("srEditor");box.innerHTML="<section class='sr-card'><h4>🔐 تعیین رمز کارنامه: "+esc(s.first_name+" "+s.last_name)+"</h4><p>رمز حداقل ۶ نویسه باشد. دانش‌آموز برای مشاهده کارنامه به نام و نام خانوادگی یا کد ملی و این رمز نیاز دارد.</p><label>رمز اختصاصی<input id='srNewPassword' type='password' autocomplete='new-password' minlength='6'></label><button type='button' id='srSavePassword'>ثبت / تغییر رمز کارنامه</button><p id='srPasswordMsg' class='sr-muted'></p></section>";$("srSavePassword").onclick=async()=>{const p=$("srNewPassword").value;if(p.trim().length<6){$("srPasswordMsg").textContent="رمز باید حداقل ۶ نویسه داشته باشد.";return}const q=await dbx().rpc("set_student_report_password",{p_student_id:id,p_password:p});$("srPasswordMsg").textContent=q.error?"ثبت رمز ناموفق بود: "+q.error.message:"رمز کارنامه این دانش‌آموز با موفقیت ثبت / تغییر کرد.";if(!q.error)$("srNewPassword").value=""};box.scrollIntoView({behavior:"smooth",block:"center"})}
 function studentEntry(){const box=$("portalContent"),grade=+(localStorage.getItem("school_selected_grade")||2);box.classList.remove("hidden");$("portalMenu")?.classList.add("hidden");box.innerHTML="<button class='backBtn' type='button' onclick='closeStudentRoster()'>⬅ بازگشت به صفحه قبل</button><h2>📋 مشاهده کارنامه درسی</h2><div class='sr-login'><p>پایه "+gradeNames[grade-1]+"</p><p>نام و نام خانوادگی دانش‌آموز و رمز اختصاصی کارنامه را وارد کن.</p><label>نام و نام خانوادگی<input id='srLookupFullName' placeholder='مثلاً محیا آرامش'></label><input id='srLookupPassword' type='password' autocomplete='current-password' placeholder='رمز اختصاصی کارنامه'><button type='button' id='srFindReport'>مشاهده کارنامه</button><p id='srStudentMsg' class='sr-muted' aria-live='polite'></p></div>";window.scrollSchoolSection?.(box);$("srFindReport").onclick=async()=>{const full=$("srLookupFullName").value.trim(),parts=full.split(/\s+/).filter(Boolean),first=parts.shift()||"",last=parts.join(" "),pass=$("srLookupPassword").value;if(!first||!last){$("srStudentMsg").textContent="نام و نام خانوادگی را کامل وارد کن.";return}if(!pass){$("srStudentMsg").textContent="رمز اختصاصی را وارد کن.";return}$("srFindReport").disabled=true;$("srStudentMsg").textContent="در حال بررسی...";const q=await dbx().rpc("student_report_access",{p_grade:grade,p_first_name:first,p_last_name:last,p_national_id:null,p_password:pass});$("srFindReport").disabled=false;if(q.error){$("srStudentMsg").textContent="دریافت کارنامه ناموفق بود: "+q.error.message;return}if(!q.data||!q.data.ok){$("srStudentMsg").textContent=q.data?.message||"اطلاعات واردشده صحیح نیست.";return}renderReport(q.data.student);window.scrollSchoolSection?.(box)}}
