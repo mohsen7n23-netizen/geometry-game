@@ -70,68 +70,35 @@ async function editAssessment(id,items){
  $("srSaveAssessment").disabled=false;$("srAssessmentMsg").textContent="ارزشیابی‌های انتخاب‌شده با موفقیت ثبت شدند.";await loadSubjectRows(activeStudent.id);
 }async function deleteAssessment(id){if(!confirm("این ارزشیابی حذف شود؟"))return;const q=await dbx().from("school_student_assessments").delete().eq("id",id);if(q.error){alert(q.error.message);return}assessmentEditor(activeStudent.id)}
 async function printStudentReportForManager(id){
- const student=roster.find(x=>x.id===id);if(!student)return;
+ const student=roster.find(x=>String(x.id)===String(id));if(!student)return;
  const button=document.querySelector("[data-print-student-report='"+id+"']");
  if(button){button.disabled=true;button.textContent="در حال آماده‌سازی...";}
- let frame=null,oldHTML=null;
+ const box=$("portalContent");
+ let oldHTML=null,oldClass="",restored=false;
+ const restore=()=>{
+  if(restored)return;restored=true;
+  if(oldHTML!==null&&box){box.innerHTML=oldHTML;box.className=oldClass;}
+  if(button){button.disabled=false;button.textContent="🖨️ چاپ کارنامه";}
+  window.removeEventListener("afterprint",restore);
+ };
  try{
-  const q=await dbx().from("school_student_assessments").select("*").eq("student_id",id);
+  if(!box)throw new Error("بخش نمایش کارنامه پیدا نشد.");
+  const q=await dbx().from("school_student_assessments").select("*").eq("student_id",id).order("assessment_date",{ascending:true});
   if(q.error)throw q.error;
-  if(!q.data?.length){alert("برای این دانش‌آموز هنوز کارنامه‌ای صادر نشده است.");return;}
-  const box=$("portalContent");if(!box)throw new Error("بخش چاپ کارنامه پیدا نشد.");
-  oldHTML=box.innerHTML;
+  if(!q.data?.length){alert("برای این دانش‌آموز هنوز کارنامه‌ای صادر نشده است.");restore();return;}
+  oldHTML=box.innerHTML;oldClass=box.className;
+  box.classList.remove("hidden");
   renderReport({...student,assessments:q.data});
-  const pages=[...box.querySelectorAll(".sr-report-page")].map(x=>x.cloneNode(true));
-  box.innerHTML=oldHTML;oldHTML=null;
-  if(!pages.length)throw new Error("محتوای کارنامه برای چاپ ساخته نشد.");
-  frame=document.createElement("iframe");
-  frame.title="چاپ کارنامه دانش‌آموز";
-  frame.style.cssText="position:fixed;left:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
-  document.body.appendChild(frame);
-  const baseCss=document.getElementById("studentReportsCss")?.textContent||"";
-  const printCss=`
-   @page{size:A4 portrait;margin:5mm}
-   html,body{margin:0!important;padding:0!important;width:100%!important;background:#fff!important;color:#172b42!important;font-family:Tahoma,Arial,sans-serif}
-   #portalContent{display:block!important;width:100%!important;margin:0!important;padding:0!important}
-   .sr-report-page{display:block!important;box-sizing:border-box!important;width:100%!important;height:287mm!important;max-height:287mm!important;overflow:hidden!important;margin:0!important;padding:3mm!important;border:1px solid #8aa3bf!important;border-radius:0!important;box-shadow:none!important;break-after:page!important;page-break-after:always!important;break-inside:avoid!important;page-break-inside:avoid!important}
-   .sr-report-page:last-child{break-after:auto!important;page-break-after:auto!important}
-   .sr-report-page *{box-sizing:border-box}
-   .sr-report-page .sr-school-head{padding:3px!important;margin:0 0 3px!important}
-   .sr-report-page .sr-school-head h2{font-size:16px!important;margin:2px 0!important}
-   .sr-report-page .sr-ministry{font-size:13px!important}
-   .sr-report-page .sr-school-sub{font-size:10px!important}
-   .sr-report-page .sr-report-caption{font-size:11px!important}
-   .sr-report-page .sr-issue-top{font-size:9px!important;margin:2px 0!important}
-   .sr-report-page .sr-student-meta{gap:2px!important;margin:3px 0!important}
-   .sr-report-page .sr-student-meta span{padding:3px!important;font-size:9px!important}
-   .sr-report-page .sr-term-title{font-size:12px!important;margin:3px 0!important}
-   .sr-report-page .sr-grade-table{margin-top:3px!important}
-   .sr-report-page .sr-grade-table th,.sr-report-page .sr-grade-table td{font-size:8px!important;padding:2px 3px!important;line-height:1.05!important}
-   .sr-report-page .sr-signature{margin-top:5px!important;padding-top:3px!important;gap:3px!important}
-   .sr-report-page .sr-signature div{font-size:8px!important}
-   .sr-report-page .sr-stamp{width:58px!important;height:46px!important;max-width:58px!important}
-   .sr-report-page .sr-stamp-label{font-size:7px!important}
-   .sr-report-page .sr-screen-actions{display:none!important}
-   .sr-report-page .sr-print-date{display:none!important}
-   `;
-  const doc=frame.contentDocument;
-  doc.open();
-  doc.write("<!doctype html><html lang='fa' dir='rtl'><head><meta charset='utf-8'><title>چاپ کارنامه</title><style>"+baseCss+"\n"+printCss+"</style></head><body><main id='portalContent'></main></body></html>");
-  doc.close();
-  const target=doc.getElementById("portalContent");
-  pages.forEach(page=>{page.querySelectorAll(".sr-screen-actions").forEach(x=>x.remove());target.appendChild(page)});
+  if(!box.querySelector(".sr-report-page"))throw new Error("محتوای کارنامه برای چاپ ساخته نشد.");
+  window.addEventListener("afterprint",restore,{once:true});
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const win=frame.contentWindow;
-  const cleanup=()=>{if(frame?.parentNode)frame.parentNode.removeChild(frame);frame=null};
-  win.addEventListener("afterprint",cleanup,{once:true});
-  win.focus();
-  win.print();
-  setTimeout(cleanup,90000);
+  window.focus();
+  window.print();
+  setTimeout(restore,30000);
  }catch(error){
-  if(oldHTML!==null){const box=$("portalContent");if(box)box.innerHTML=oldHTML;}
-  if(frame?.parentNode)frame.parentNode.removeChild(frame);
+  restore();
   alert("آماده‌سازی چاپ کارنامه ناموفق بود: "+(error?.message||error));
- }finally{if(button){button.disabled=false;button.textContent="🖨️ چاپ کارنامه";}}
+ }
 }
 function passwordEditor(id){const s=roster.find(x=>x.id===id);if(!s)return;const box=$("srEditor");box.innerHTML="<section class='sr-card'><h4>🔐 تعیین رمز کارنامه: "+esc(s.first_name+" "+s.last_name)+"</h4><p>رمز حداقل ۶ نویسه باشد. دانش‌آموز برای مشاهده کارنامه به نام و نام خانوادگی یا کد ملی و این رمز نیاز دارد.</p><label>رمز اختصاصی<input id='srNewPassword' type='password' autocomplete='new-password' minlength='6'></label><button type='button' id='srSavePassword'>ثبت / تغییر رمز کارنامه</button><p id='srPasswordMsg' class='sr-muted'></p></section>";$("srSavePassword").onclick=async()=>{const p=$("srNewPassword").value;if(p.trim().length<6){$("srPasswordMsg").textContent="رمز باید حداقل ۶ نویسه داشته باشد.";return}const q=await dbx().rpc("set_student_report_password",{p_student_id:id,p_password:p});$("srPasswordMsg").textContent=q.error?"ثبت رمز ناموفق بود: "+q.error.message:"رمز کارنامه این دانش‌آموز با موفقیت ثبت / تغییر کرد.";if(!q.error)$("srNewPassword").value=""};box.scrollIntoView({behavior:"smooth",block:"center"})}
 function studentEntry(){const box=$("portalContent"),grade=+(localStorage.getItem("school_selected_grade")||2);box.classList.remove("hidden");$("portalMenu")?.classList.add("hidden");box.innerHTML="<button class='backBtn' type='button' onclick='closeStudentRoster()'>⬅ بازگشت به صفحه قبل</button><h2>📋 مشاهده کارنامه درسی</h2><div class='sr-login'><p>پایه "+gradeNames[grade-1]+"</p><p>نام و نام خانوادگی دانش‌آموز و رمز اختصاصی کارنامه را وارد کن.</p><label>نام و نام خانوادگی<input id='srLookupFullName' placeholder='مثلاً محیا آرامش'></label><input id='srLookupPassword' type='password' autocomplete='current-password' placeholder='رمز اختصاصی کارنامه'><button type='button' id='srFindReport'>مشاهده کارنامه</button><p id='srStudentMsg' class='sr-muted' aria-live='polite'></p></div>";window.scrollSchoolSection?.(box);$("srFindReport").onclick=async()=>{const full=$("srLookupFullName").value.trim(),parts=full.split(/\s+/).filter(Boolean),first=parts.shift()||"",last=parts.join(" "),pass=$("srLookupPassword").value;if(!first||!last){$("srStudentMsg").textContent="نام و نام خانوادگی را کامل وارد کن.";return}if(!pass){$("srStudentMsg").textContent="رمز اختصاصی را وارد کن.";return}$("srFindReport").disabled=true;$("srStudentMsg").textContent="در حال بررسی...";const q=await dbx().rpc("student_report_access",{p_grade:grade,p_first_name:first,p_last_name:last,p_national_id:null,p_password:pass});$("srFindReport").disabled=false;if(q.error){$("srStudentMsg").textContent="دریافت کارنامه ناموفق بود: "+q.error.message;return}if(!q.data||!q.data.ok){$("srStudentMsg").textContent=q.data?.message||"اطلاعات واردشده صحیح نیست.";return}renderReport(q.data.student);window.scrollSchoolSection?.(box)}}
@@ -144,7 +111,7 @@ function renderReport(s){
  const issueDate="<div class='sr-issue-top'>تاریخ صدور: <b>"+today+"</b></div>";
  const meta="<div class='sr-student-meta'><span><b>نام و نام خانوادگی دانش‌آموز:</b> "+esc(s.first_name+" "+s.last_name)+"</span><span><b>پایه تحصیلی:</b> "+gradeNames[s.grade-1]+"</span><span><b>نام پدر / سرپرست:</b> "+esc(s.father_name||"ثبت نشده")+"</span><span><b>نام آموزگار:</b> محسن آرامش</span></div>";
  const subjectOrder=[...(SUBJECTS[s.grade]||SUBJECTS[2])].filter(x=>!["انضباط","فعالیت در کلاس‌های مجازی"].includes(x));subjectOrder.push("انضباط","وضعیت انضباط","فعالیت در کلاس‌های مجازی");
- const pages=order.map((key,index)=>{const rawRows=[...groups.get(key)];const rows=rawRows.filter(x=>!(x.subject==="وضعیت انضباط"&&rawRows.some(y=>y.subject==="انضباط"))).sort((x,y)=>{const ix=subjectOrder.indexOf(x.subject==="وضعیت انضباط"?"انضباط":x.subject),iy=subjectOrder.indexOf(y.subject==="وضعیت انضباط"?"انضباط":y.subject);return (ix<0?999:ix)-(iy<0?999:iy)});return "<article class='sr-report sr-report-page' data-report-page='"+index+"'>"+header+issueDate+meta+"<h3 class='sr-term-title'>"+(key.startsWith("ماهانه - ")?"کارنامه ماهانه "+esc(key.replace("ماهانه - ","")):key.startsWith("چندماهه - ")?"کارنامه عملکرد "+esc(key.replace("چندماهه - ","")):key==="نوبت اول"?"کارنامه نوبت اول":key==="نوبت دوم"?"کارنامه نوبت دوم":"کارنامه "+esc(key))+"</h3>"+""+"<table class='sr-grade-table'><thead><tr><th style='width:8%'>ردیف</th><th style='width:22%'>نام درس</th><th style='width:25%'>ارزشیابی توصیفی</th><th>توضیحات آموزگار</th></tr></thead><tbody>"+rows.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.subject==="وضعیت انضباط"?"انضباط":x.subject)+"</td><td><b>"+esc(x.descriptive_grade)+"</b></td><td>"+esc(x.teacher_note||"—")+"</td></tr>").join("")+((key.startsWith("ماهانه - ")||key.startsWith("چندماهه - "))?"<tr class='sr-absence-row'><td>"+(rows.length+1)+"</td><td><b>"+(key.startsWith("چندماهه - ")?"مجموع غیبت‌ها":"تعداد غیبت")+"</b></td><td><b>"+esc(groups.get(key)[0]?.monthly_absences??0)+"</b></td><td>"+(key.startsWith("چندماهه - ")?"غیبت‌های ثبت‌شده در ماه‌های انتخاب‌شده":"غیبت‌های ثبت‌شده در این ماه")+"</td></tr>":"")+"</tbody></table><footer class='sr-signature'><div class='sr-teacher-sign'>امضای آموزگار<br><br><b>محسن آرامش</b></div><div class='sr-stamp-area'><span class='sr-stamp-label'>مهر مدرسه</span><div class='sr-stamp' aria-label='محل خالی مهر مدرسه'></div></div><div class='sr-principal-sign'>امضای مدیر<br><br><b>یاسین محمدحسنی</b></div></footer><div class='sr-print-date'>تاریخ چاپ: "+today+"</div><div class='sr-actions sr-screen-actions'><button type='button' data-print-report='"+index+"'>🖨️ چاپ همین کارنامه</button><button type='button' data-save-pdf='"+index+"'>📄 ذخیره PDF</button><button type='button' data-save-image='"+index+"'>🖼️ ذخیره تصویر</button></div></article>";}).join("");
+ const pages=order.map((key,index)=>{const rawRows=[...groups.get(key)];const rows=rawRows.filter(x=>!(x.subject==="وضعیت انضباط"&&rawRows.some(y=>y.subject==="انضباط"))).sort((x,y)=>{const ix=subjectOrder.indexOf(x.subject==="وضعیت انضباط"?"انضباط":x.subject),iy=subjectOrder.indexOf(y.subject==="وضعیت انضباط"?"انضباط":y.subject);return (ix<0?999:ix)-(iy<0?999:iy)});return "<article class='sr-report sr-report-page' data-report-page='"+index+"'>"+header+issueDate+meta+"<h3 class='sr-term-title'>"+(key.startsWith("ماهانه - ")?"کارنامه ماهانه "+esc(key.replace("ماهانه - ","")):key.startsWith("چندماهه - ")?"کارنامه عملکرد "+esc(key.replace("چندماهه - ","")):key==="نوبت اول"?"کارنامه نوبت اول":key==="نوبت دوم"?"کارنامه نوبت دوم":"کارنامه "+esc(key))+"</h3>"+""+"<table class='sr-grade-table'><thead><tr><th style='width:8%'>ردیف</th><th style='width:22%'>نام درس</th><th style='width:25%'>ارزشیابی توصیفی</th><th>توضیحات آموزگار</th></tr></thead><tbody>"+rows.map((x,i)=>"<tr><td>"+(i+1)+"</td><td>"+esc(x.subject==="وضعیت انضباط"?"انضباط":x.subject)+"</td><td><b>"+esc(x.descriptive_grade)+"</b></td><td>"+esc(x.teacher_note||"—")+"</td></tr>").join("")+((key.startsWith("ماهانه - ")||key.startsWith("چندماهه - "))?"<tr class='sr-absence-row'><td>"+(rows.length+1)+"</td><td><b>"+(key.startsWith("چندماهه - ")?"مجموع غیبت‌ها":"تعداد غیبت")+"</b></td><td><b>"+esc((rawRows.find(x=>x.monthly_absences!==null&&x.monthly_absences!==undefined)?.monthly_absences)??0)+"</b></td><td>"+(key.startsWith("چندماهه - ")?"غیبت‌های ثبت‌شده در ماه‌های انتخاب‌شده":"غیبت‌های ثبت‌شده در این ماه")+"</td></tr>":"")+"</tbody></table><footer class='sr-signature'><div class='sr-teacher-sign'>امضای آموزگار<br><br><b>محسن آرامش</b></div><div class='sr-stamp-area'><span class='sr-stamp-label'>مهر مدرسه</span><div class='sr-stamp' aria-label='محل خالی مهر مدرسه'></div></div><div class='sr-principal-sign'>امضای مدیر<br><br><b>یاسین محمدحسنی</b></div></footer><div class='sr-print-date'>تاریخ چاپ: "+today+"</div><div class='sr-actions sr-screen-actions'><button type='button' data-print-report='"+index+"'>🖨️ چاپ همین کارنامه</button><button type='button' data-save-pdf='"+index+"'>📄 ذخیره PDF</button><button type='button' data-save-image='"+index+"'>🖼️ ذخیره تصویر</button></div></article>";}).join("");
  box.innerHTML="<button class='backBtn sr-screen-actions' type='button' onclick='closeStudentRoster()'>بازگشت</button>"+(pages||"<div class='sr-report'><p class='sr-card' style='text-align:center'>هنوز کارنامه‌ای برای این دانش‌آموز صادر نشده است.</p></div>")+"<div class='sr-actions sr-screen-actions'><button type='button' onclick='window.print()'>🖨️ چاپ همه کارنامه‌ها</button></div>";
  box.querySelectorAll("[data-print-report]").forEach(b=>b.onclick=()=>{box.querySelectorAll(".sr-report-page").forEach(p=>p.classList.toggle("sr-print-target",p.dataset.reportPage===b.dataset.printReport));document.body.classList.add("sr-print-one");window.print()});
  box.querySelectorAll("[data-save-pdf]").forEach(b=>b.onclick=()=>exportReportFile(b.dataset.savePdf,"pdf",b));
