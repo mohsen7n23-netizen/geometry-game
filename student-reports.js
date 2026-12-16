@@ -73,26 +73,35 @@ async function printStudentReportForManager(id){
  const student=roster.find(x=>String(x.id)===String(id));if(!student)return;
  const button=document.querySelector("[data-print-student-report='"+id+"']");
  if(button){button.disabled=true;button.textContent="در حال آماده‌سازی...";}
- let printRoot=null,restored=false;
+ const box=$("portalContent");
+ let oldHTML=null,oldClass="",oldStyle="",oldParent=null,oldNext=null,restored=false;
  const restore=()=>{
   if(restored)return;restored=true;
-  printRoot?.remove();
+  if(box){
+   if(oldHTML!==null)box.innerHTML=oldHTML;
+   box.className=oldClass;
+   if(oldStyle===null)box.removeAttribute("style");else box.setAttribute("style",oldStyle);
+   if(oldParent){
+    if(oldNext&&oldNext.parentNode===oldParent)oldParent.insertBefore(box,oldNext);
+    else oldParent.appendChild(box);
+   }
+  }
   if(button){button.disabled=false;button.textContent="🖨️ چاپ کارنامه";}
   window.removeEventListener("afterprint",restore);
  };
  try{
+  if(!box)throw new Error("بخش نمایش کارنامه پیدا نشد.");
   const q=await dbx().from("school_student_assessments").select("*").eq("student_id",id).order("assessment_date",{ascending:true});
   if(q.error)throw q.error;
   if(!q.data?.length){alert("برای این دانش‌آموز هنوز کارنامه‌ای صادر نشده است.");restore();return;}
-  // ریشه چاپ مستقل از پنل‌های مخفی مدیریت ساخته می‌شود تا دقیقاً همان قالب دانش‌آموز چاپ شود.
-  printRoot=document.createElement("div");
-  printRoot.id="srManagerPrintRoot";
-  printRoot.dir="rtl";
-  printRoot.style.cssText="display:block;position:static;width:100%;max-width:none;margin:0;padding:0;background:#fff;direction:rtl;box-sizing:border-box";
-  document.body.appendChild(printRoot);
-  renderReport({...student,assessments:q.data},printRoot);
-  if(!printRoot.querySelector(".sr-report-page"))throw new Error("محتوای کارنامه برای چاپ ساخته نشد.");
-  printRoot.querySelectorAll(".sr-screen-actions").forEach(x=>x.remove());
+  // پنل کارنامه ممکن است داخل والد مخفی پنل مدیریت باشد؛ آن را موقتاً مستقیماً به body منتقل می‌کنیم.
+  oldHTML=box.innerHTML;oldClass=box.className;oldStyle=box.getAttribute("style");oldParent=box.parentNode;oldNext=box.nextSibling;
+  document.body.appendChild(box);
+  box.classList.remove("hidden");
+  box.style.cssText="display:block!important;position:static!important;float:none!important;transform:none!important;width:100%!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;margin:0!important;padding:0!important;background:#fff!important;direction:rtl!important";
+  renderReport({...student,assessments:q.data},box);
+  if(!box.querySelector(".sr-report-page"))throw new Error("محتوای کارنامه برای چاپ ساخته نشد.");
+  box.querySelectorAll(".sr-screen-actions").forEach(x=>x.remove());
   window.addEventListener("afterprint",restore,{once:true});
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   window.focus();
