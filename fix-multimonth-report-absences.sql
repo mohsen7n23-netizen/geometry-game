@@ -19,7 +19,7 @@ declare
  matched_id bigint;
  report_json jsonb;
 begin
- if p_grade not in (1,2,3,4,5,6) or p_password is null then
+ if p_grade not in (2,6) or p_password is null then
   return jsonb_build_object('ok',false,'message','اطلاعات واردشده صحیح نیست.');
  end if;
  if nullif(trim(p_national_id),'') is not null then
