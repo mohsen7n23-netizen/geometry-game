@@ -3,7 +3,7 @@
 -- Public read is required for the current getPublicUrl() links in the site.
 -- Upload/edit/delete are limited to signed-in Supabase users.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('lesson-audio','lesson-audio',true,26214400,
+values ('lesson-audio','lesson-audio',true,null,
  array['audio/mpeg','audio/mp4','audio/x-m4a','audio/wav','audio/ogg','application/pdf'])
 on conflict (id) do update
 set public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
