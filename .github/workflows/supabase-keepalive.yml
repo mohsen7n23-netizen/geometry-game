@@ -9,26 +9,44 @@ on:
 jobs:
   keep-alive:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 5
     steps:
-      - name: Send a real Supabase REST request
+      - name: Check Supabase API and report the exact response
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           set -eu
           if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
-            echo "Add SUPABASE_URL and SUPABASE_ANON_KEY in GitHub repository Actions secrets."
+            echo "::error::Missing SUPABASE_URL or SUPABASE_ANON_KEY in GitHub Actions secrets."
             exit 1
           fi
-          URL="${SUPABASE_URL%/}/rest/v1/"
-          CODE=$(curl --silent --show-error --output /tmp/supabase-response.txt --write-out "%{http_code}" --max-time 30 \
-            -H "apikey: $SUPABASE_ANON_KEY" \
-              "$URL")
-          echo "Supabase REST status: $CODE"
-          if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then
-            echo "Database request succeeded."
-          else
-            echo "Request failed. If the project is paused, this workflow cannot resume it; resume it in Supabase Dashboard."
-            exit 1
-          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+          URL="$BASE_URL/rest/v1/"
+          echo "Checking Supabase REST API endpoint (key value is hidden)."
+
+          attempt=1
+          while [ "$attempt" -le 3 ]; do
+            CODE=$(curl --silent --show-error --output /tmp/supabase-response.txt --write-out "%{http_code}" --max-time 30 \
+              -H "apikey: $SUPABASE_ANON_KEY" \
+              "$URL" || true)
+
+            echo "Attempt $attempt: HTTP status ${CODE:-000}"
+            if [ "${CODE:-000}" -ge 200 ] 2>/dev/null && [ "$CODE" -lt 300 ]; then
+              echo "Supabase REST API responded successfully."
+              exit 0
+            fi
+
+            echo "Response body (first 1500 characters; secrets are not printed):"
+            head -c 1500 /tmp/supabase-response.txt 2>/dev/null || true
+            echo
+            if [ "$attempt" -lt 3 ]; then
+              sleep 10
+            fi
+            attempt=$((attempt + 1))
+          done
+
+          echo "::error::Supabase did not return a successful REST response after 3 attempts."
+          echo "For HTTP 401, verify SUPABASE_URL and the complete sb_publishable_ key. For 5xx errors, check the Supabase status page or whether the project is paused."
+          exit 1
