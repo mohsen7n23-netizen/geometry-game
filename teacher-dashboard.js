@@ -13,7 +13,7 @@ function setup(){
  const dashboard=document.createElement("div");
  dashboard.innerHTML='<h3>🗂️ میزکار مدیر</h3><p class="muted">هر بخش را جداگانه انتخاب کن؛ برای آموزش، تکلیف و اطلاعیه امکان ورود دستی یا بارگذاری کد آماده وجود دارد.</p><div class="teacher-nav"><button data-id="td-results"><span>🏆</span>نتایج</button><button data-id="td-exams"><span>📝</span>ساخت آزمون</button><button data-id="td-plans"><span>📚</span>طرح درس‌ها</button><button data-id="td-notices"><span>📣</span>انتشار اطلاعیه</button><button data-id="td-homework"><span>✏️</span>تکلیف روزانه</button><button data-id="td-schedule"><span>🗓️</span>برنامه کلاسی</button><button data-id="td-education"><span>🎓</span>آموزش‌ها</button><button data-id="td-handouts"><span>📄</span>مدیریت جزوات PDF</button><button data-id="td-parent-messages"><span>💬</span>پیام‌های والدین</button><button data-id="td-roster" type="button" onclick="openTeacherRoster()"><span>👩‍🎓</span>فهرست دانش‌آموزان</button></div>';
  const pResults=panel("td-results","🏆 نتایج دانش‌آموزان"),pExams=panel("td-exams","📝 مدیریت آزمون‌ها"),pPlans=panel("td-plans","📚 مدیریت طرح درس‌ها");
- const categories={notices:panel("td-notices","📣 انتشار اطلاعیه"),homework:panel("td-homework","✏️ تکلیف روزانه"),schedule:panel("td-schedule","🗓️ برنامه کلاسی"),education:panel("td-education","🎓 آموزش‌ها"),handouts:panel("td-handouts","📄 بارگذاری و مدیریت جزوات PDF")};
+ const categories={notices:panel("td-notices","📣 انتشار اطلاعیه"),homework:panel("td-homework","✏️ تکلیف روزانه"),schedule:panel("td-schedule","🗓️ برنامه کلاسی"),education:panel("td-education","🎓 آموزش‌ها"),handout:panel("td-handouts","📄 بارگذاری و مدیریت جزوات PDF")};
  const pParentMessages=panel("td-parent-messages","💬 پیام‌های والدین");
  const parentMessagesSection=[...root.querySelectorAll("section")].find(x=>x.querySelector("#parentMessagesList"));
  if(parentMessagesSection)pParentMessages.appendChild(parentMessagesSection);
@@ -93,7 +93,7 @@ function setup(){
   }else{target.append(tabs,json,file);tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>showCategory(category,b.dataset.mode));}
  });
  const panels=[pResults,pExams,pPlans,...Object.values(categories),pParentMessages];
- dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education,categories.homework,categories.handouts,pParentMessages);root.insertBefore(dashboard,root.firstChild);
+ dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education,categories.homework,categories.handout,pParentMessages);root.insertBefore(dashboard,root.firstChild);
  const buttons=[...dashboard.querySelectorAll(".teacher-nav [data-id]")];
  function show(id){
   const target=panels.find(p=>p.id===id);panels.forEach(p=>p.hidden=p!==target);
