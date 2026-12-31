@@ -11,9 +11,9 @@ function setup(){
  if(!exam||!plans||!results||!manage)return;
  built=true;
  const dashboard=document.createElement("div");
- dashboard.innerHTML='<h3>🗂️ میزکار مدیر</h3><p class="muted">هر بخش را جداگانه انتخاب کن؛ برای آموزش، تکلیف و اطلاعیه امکان ورود دستی یا بارگذاری کد آماده وجود دارد.</p><div class="teacher-nav"><button data-id="td-results"><span>🏆</span>نتایج</button><button data-id="td-exams"><span>📝</span>ساخت آزمون</button><button data-id="td-plans"><span>📚</span>طرح درس‌ها</button><button data-id="td-notices"><span>📣</span>انتشار اطلاعیه</button><button data-id="td-homework"><span>✏️</span>تکلیف روزانه</button><button data-id="td-schedule"><span>🗓️</span>برنامه کلاسی</button><button data-id="td-education"><span>🎓</span>آموزش‌ها</button><button data-id="td-parent-messages"><span>💬</span>پیام‌های والدین</button><button data-id="td-roster" type="button" onclick="openTeacherRoster()"><span>👩‍🎓</span>فهرست دانش‌آموزان</button></div>';
+ dashboard.innerHTML='<h3>🗂️ میزکار مدیر</h3><p class="muted">هر بخش را جداگانه انتخاب کن؛ برای آموزش، تکلیف و اطلاعیه امکان ورود دستی یا بارگذاری کد آماده وجود دارد.</p><div class="teacher-nav"><button data-id="td-results"><span>🏆</span>نتایج</button><button data-id="td-exams"><span>📝</span>ساخت آزمون</button><button data-id="td-plans"><span>📚</span>طرح درس‌ها</button><button data-id="td-notices"><span>📣</span>انتشار اطلاعیه</button><button data-id="td-homework"><span>✏️</span>تکلیف روزانه</button><button data-id="td-schedule"><span>🗓️</span>برنامه کلاسی</button><button data-id="td-education"><span>🎓</span>آموزش‌ها</button><button data-id="td-handouts"><span>📄</span>مدیریت جزوات PDF</button><button data-id="td-parent-messages"><span>💬</span>پیام‌های والدین</button><button data-id="td-roster" type="button" onclick="openTeacherRoster()"><span>👩‍🎓</span>فهرست دانش‌آموزان</button></div>';
  const pResults=panel("td-results","🏆 نتایج دانش‌آموزان"),pExams=panel("td-exams","📝 مدیریت آزمون‌ها"),pPlans=panel("td-plans","📚 مدیریت طرح درس‌ها");
- const categories={notices:panel("td-notices","📣 انتشار اطلاعیه"),homework:panel("td-homework","✏️ تکلیف روزانه"),schedule:panel("td-schedule","🗓️ برنامه کلاسی"),education:panel("td-education","🎓 آموزش‌ها")};
+ const categories={notices:panel("td-notices","📣 انتشار اطلاعیه"),homework:panel("td-homework","✏️ تکلیف روزانه"),schedule:panel("td-schedule","🗓️ برنامه کلاسی"),education:panel("td-education","🎓 آموزش‌ها"),handouts:panel("td-handouts","📄 بارگذاری و مدیریت جزوات PDF")};
  const pParentMessages=panel("td-parent-messages","💬 پیام‌های والدین");
  const parentMessagesSection=[...root.querySelectorAll("section")].find(x=>x.querySelector("#parentMessagesList"));
  if(parentMessagesSection)pParentMessages.appendChild(parentMessagesSection);
@@ -31,9 +31,9 @@ function setup(){
  const editor=document.createElement("div");editor.id="teacherPostEditor";editor.className="post-manual-box";
  let n=manage;while(n){const next=n.nextElementSibling;if(n!==exam&&n!==plans)editor.appendChild(n);n=next}
  const type=$("postType");
- if(type)type.innerHTML='<option value="notice">اطلاعیه</option><option value="homework">تکلیف روزانه</option><option value="schedule">برنامه کلاسی</option><option value="lesson">آموزش</option>';
- const map={notice:"notices",homework:"homework",schedule:"schedule",lesson:"education"};
- const labels={notice:"اطلاعیه",homework:"تکلیف روزانه",schedule:"برنامه کلاسی",lesson:"آموزش"};
+ if(type)type.innerHTML='<option value="notice">اطلاعیه</option><option value="homework">تکلیف روزانه</option><option value="schedule">برنامه کلاسی</option><option value="lesson">آموزش</option><option value="handout">جزوات PDF</option>';
+ const map={notice:"notices",homework:"homework",schedule:"schedule",lesson:"education",handout:"handouts"};
+ const labels={notice:"اطلاعیه",homework:"تکلیف روزانه",schedule:"برنامه کلاسی",lesson:"آموزش",handout:"جزوه PDF"};
  function ensurePublishButton(){
   let b=$("publishPostBtn");
   if(!b){b=document.createElement("button");b.id="publishPostBtn";b.type="button";b.textContent="ارسال و انتشار";b.onclick=()=>window.publishPost?.();editor.appendChild(b)}
@@ -62,35 +62,44 @@ function setup(){
   target.insertBefore(editor,target.querySelector(".teacher-subnav")||target.firstChild);ensurePublishButton();
   const date=$("postDateWrap");if(date){date.style.display=(category==="homework"||category==="notice")?"block":"none";date.firstChild.textContent=category==="notice"?"📅 تاریخ انتشار اطلاعیه: ":"📅 تاریخ انجام تکلیف: ";}
   const hint=$("lessonEntryHint");if(hint)hint.style.display=category==="lesson"?"block":"none";
+  const pdfHint=$("postPdfHint");if(pdfHint)pdfHint.style.display=category==="handout"?"block":"none";
+  const audioHint=$("postAudioHint");if(audioHint)audioHint.style.display=category==="lesson"?"block":"none";
+  const body=$("postContent"),questions=$("postQuestions");if(body)body.style.display=category==="handout"?"none":"block";if(questions)questions.style.display=category==="handout"?"none":"block";
   if($("postDate"))$("postDate").required=category==="homework"||category==="notice";
   if($("postTitle"))$("postTitle").placeholder="عنوان "+labels[category];
   if($("postContent"))$("postContent").placeholder="متن "+labels[category]+" را بنویس...";
   if($("postSubject"))$("postSubject").placeholder=category==="lesson"?"نام کتاب / درس":"موضوع (اختیاری)";
   target.querySelectorAll("[data-mode]").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
   const json=target.querySelector(".post-json-box:not(.post-file-box)"),file=target.querySelector(".post-file-box");
-  if(json)json.hidden=false;if(file)file.hidden=false;
+  if(json)json.hidden=category==="handouts";if(file)file.hidden=category==="handouts"?mode!=="file":false;
+  const list=target.querySelector(".handout-admin-list");if(list)list.hidden=mode!=="list";
   dashboard.querySelectorAll(".teacher-nav button").forEach(b=>b.classList.toggle("active",b.dataset.id==="td-"+category));
   const panels=[pResults,pExams,pPlans,...Object.values(categories),pParentMessages];panels.forEach(p=>p.hidden=p!==target);
-  const focus=mode==="code"?json:mode==="file"?file:editor;focus?.scrollIntoView({behavior:"smooth",block:"nearest"});
+  const focus=mode==="code"?json:mode==="file"?file:mode==="list"?$("teacherPosts"):editor;focus?.scrollIntoView({behavior:"smooth",block:"nearest"});
  }
 
  Object.entries(categories).forEach(([category,target])=>{
   const tabs=document.createElement("div");tabs.className="teacher-subnav";
-  tabs.innerHTML='<button type="button" data-mode="manual">✍️ ورود دستی</button><button type="button" data-mode="code">⚡ با کد آماده</button><button type="button" data-mode="file">📎 بارگذاری فایل</button>';
+  tabs.innerHTML=category==="handouts"?'<button type="button" data-mode="file">📎 بارگذاری PDF</button><button type="button" data-mode="list">📚 فهرست جزوات</button>':'<button type="button" data-mode="manual">✍️ ورود دستی</button><button type="button" data-mode="code">⚡ با کد آماده</button><button type="button" data-mode="file">📎 بارگذاری فایل</button>';
   const json=makeJsonArea(category),file=document.createElement("div");file.className="post-file-box post-json-box";file.hidden=true;
   file.innerHTML='<h4>📎 بارگذاری فایل '+labels[category]+'</h4><p>فایل JSON یا TXT مربوط به همین بخش را انتخاب کن.</p><input type="file" accept=".json,.txt,application/json,text/plain"><p class="file-msg" aria-live="polite"></p>';
   file.querySelector("input").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(!$("postGrade")?.value||!$("postTitle")?.value.trim())throw Error("ابتدا پایه و عنوان را در فرم بالای همین صفحه انتخاب کن.");let content;if(f.name.toLowerCase().endsWith(".txt"))content=await f.text();else{let p=JSON.parse(await f.text());if(Array.isArray(p))p=p[0];if(!p||typeof p.content!=="string")throw Error("فایل JSON باید دارای content باشد.");content=p.content}if(!content.trim())throw Error("فایل خالی است.");if(type)type.value=category;$("postContent").value=content;file.querySelector(".file-msg").textContent="فایل در متن فرم قرار گرفت؛ مشخصات را بررسی و دکمه انتشار را بزن.";ensurePublishButton()}catch(err){file.querySelector(".file-msg").textContent="خطا: "+err.message}};
-  target.append(tabs,json,file);
-  tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>showCategory(category,b.dataset.mode));
+  if(category==="handouts"){
+   json.hidden=true;file.innerHTML='<h4>📄 بارگذاری جزوه برای پایه انتخاب‌شده</h4><p>عنوان جزوه و نام کتاب را در فرم وارد کن، سپس فایل PDF را انتخاب و دکمه انتشار را بزن. حداکثر حجم فایل ۲۰ مگابایت است.</p>';
+   const pdfHint=$("postPdfHint");if(pdfHint)file.appendChild(pdfHint);
+   const list=document.createElement("div");list.className="handout-admin-list";list.innerHTML='<p>برای دیدن، ویرایش یا حذف جزوه‌های منتشرشده، از «فهرست جزوات» استفاده کن.</p>';
+   target.append(tabs,json,file,list);
+   tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>{if(b.dataset.mode==="list"){const filter=$("managePostType");if(filter){filter.value="handout";window.renderTeacherPosts?.()}showCategory(category,"list");}else showCategory(category,"file");});
+  }else{target.append(tabs,json,file);tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>showCategory(category,b.dataset.mode));}
  });
  const panels=[pResults,pExams,pPlans,...Object.values(categories),pParentMessages];
- dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education,categories.homework,pParentMessages);root.insertBefore(dashboard,root.firstChild);
+ dashboard.append(pResults,pExams,pPlans,categories.notices,categories.schedule,categories.education,categories.homework,categories.handouts,pParentMessages);root.insertBefore(dashboard,root.firstChild);
  const buttons=[...dashboard.querySelectorAll(".teacher-nav [data-id]")];
  function show(id){
   const target=panels.find(p=>p.id===id);panels.forEach(p=>p.hidden=p!==target);
   buttons.forEach(b=>b.classList.toggle("active",b.dataset.id===id));
   if(id==="td-plans")$("paRefresh")?.click();
-  const category=id==="td-notices"?"notice":id==="td-schedule"?"schedule":id==="td-education"?"lesson":id==="td-homework"?"homework":null;
+  const category=id==="td-notices"?"notice":id==="td-schedule"?"schedule":id==="td-education"?"lesson":id==="td-homework"?"homework":id==="td-handouts"?"handout":null;
   if(category)showCategory(category,"manual");
   // انتقال خودکار به ابتدای زیر‌بخش انتخاب‌شده
   requestAnimationFrame(()=>target?.scrollIntoView({behavior:"smooth",block:"start"}));
