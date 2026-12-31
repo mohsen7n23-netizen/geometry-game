@@ -1,0 +1,35 @@
+name: Keep Supabase Active
+
+on:
+  schedule:
+    # Daily at 08:15 UTC. GitHub scheduled runs are best-effort.
+    - cron: "15 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Send a real Supabase REST request
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -eu
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Add SUPABASE_URL and SUPABASE_ANON_KEY in GitHub repository Actions secrets."
+            exit 1
+          fi
+          URL="${SUPABASE_URL%/}/rest/v1/"
+          CODE=$(curl --silent --show-error --output /tmp/supabase-response.txt --write-out "%{http_code}" --max-time 30 \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            "$URL")
+          echo "Supabase REST status: $CODE"
+          if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then
+            echo "Database request succeeded."
+          else
+            echo "Request failed. If the project is paused, this workflow cannot resume it; resume it in Supabase Dashboard."
+            exit 1
+          fi
