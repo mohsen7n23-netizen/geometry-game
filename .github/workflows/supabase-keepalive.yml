@@ -24,8 +24,7 @@ jobs:
           URL="${SUPABASE_URL%/}/rest/v1/"
           CODE=$(curl --silent --show-error --output /tmp/supabase-response.txt --write-out "%{http_code}" --max-time 30 \
             -H "apikey: $SUPABASE_ANON_KEY" \
-            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
-            "$URL")
+              "$URL")
           echo "Supabase REST status: $CODE"
           if [ "$CODE" -ge 200 ] && [ "$CODE" -lt 300 ]; then
             echo "Database request succeeded."
